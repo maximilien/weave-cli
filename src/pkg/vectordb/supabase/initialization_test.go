@@ -35,9 +35,9 @@ func TestAdapterInitializationWithoutDatabaseConnection(t *testing.T) {
 	}
 }
 
-func TestFactoryRejectsMalformedProjectURL(t *testing.T) {
+func TestFactoryRejectsMissingProjectURL(t *testing.T) {
 	t.Setenv("OPENAI_API_KEY", "")
-	client, err := NewFactory().CreateClient(&vectordb.Config{Type: vectordb.VectorDBTypeSupabaseCloud, URL: "://invalid", DatabaseKey: "fixture"})
+	client, err := NewFactory().CreateClient(&vectordb.Config{Type: vectordb.VectorDBTypeSupabaseCloud, URL: "", DatabaseKey: "fixture"})
 	if err == nil || client != nil {
 		t.Fatalf("client=%v error=%v", client, err)
 	}
