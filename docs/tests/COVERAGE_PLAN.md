@@ -1297,6 +1297,21 @@ make them match.
 - Codecov project target remains capped at 100%; patch coverage remains 80%.
   Verify this checkpoint's CI separately after pushing.
 
+### 85.25% checkpoint (2026-11-29)
+
+- The full macOS local gate passed at **85.26%** statement coverage
+  (`23,489 / 27,549`), up 62 covered statements from 85.04%.
+  Function coverage reached **98.49%** (`2,088 / 2,120`).
+- Added command-agent MCP protocol tests for successful execution, transient
+  failures, retry exhaustion, verbose output, and command timeouts. A local
+  helper process handles protocol requests without executing real commands.
+- Added Supabase semantic search tests for vector queries, dimension mismatches,
+  embedding-failure content fallback, unavailable database fallback, and missing
+  project URL rejection. Added model aliases and text log level formatting.
+- Focused race tests and the full lint/build/coverage gate passed.
+- Codecov project target remains capped at 100%; patch coverage remains 80%.
+  Verify this checkpoint's CI separately after pushing.
+
 ### Path from 77% to 80%
 
 1. Raise low-coverage command packages, beginning with collection,
