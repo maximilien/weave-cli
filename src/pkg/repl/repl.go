@@ -107,6 +107,8 @@ func NewWithOptions(opts Options) (*REPL, error) {
 	if repl.batchMode {
 		queries, err := loadQueriesFromFile(opts.QueryStringsFile)
 		if err != nil {
+			_ = exec.Close()
+			repl.closeMCPClient()
 			return nil, fmt.Errorf("failed to load queries: %w", err)
 		}
 		repl.queries = queries
