@@ -1312,6 +1312,25 @@ make them match.
 - Codecov project target remains capped at 100%; patch coverage remains 80%.
   Verify this checkpoint's CI separately after pushing.
 
+### 85.5% checkpoint (2026-11-30)
+
+- The full macOS local gate passed at **85.51%** statement coverage
+  (`23,558 / 27,551`), up 69 covered statements from 85.26%, with two new
+  production cleanup statements. Function coverage remains **98.49%**
+  (`2,088 / 2,120`).
+- Added isolated REPL batch startup and optional MCP protocol tests. Fixed
+  resource cleanup when loading the batch query file fails: close the executor
+  and optional MCP client before returning the error.
+- Added direct Weaviate REST failure tests for malformed URLs, transport errors,
+  unreadable response bodies, and server failures. Added fish completion
+  generation/filesystem failures, agent-default overwrite decisions, and
+  Docker/no-runtime fallback using temporary executable fixtures.
+- Focused race tests and the full lint/build/coverage gate passed. Interactive
+  readline startup was excluded from the new tests after exposing a dependency
+  startup/close WaitGroup race; batch and MCP paths remain independently tested.
+- Codecov project target remains capped at 100%; patch coverage remains 80%.
+  Verify this checkpoint's CI separately after pushing.
+
 ### Path from 77% to 80%
 
 1. Raise low-coverage command packages, beginning with collection,
