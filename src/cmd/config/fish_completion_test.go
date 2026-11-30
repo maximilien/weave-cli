@@ -38,3 +38,35 @@ func TestFishCompletionGeneration(t *testing.T) {
 		t.Fatal("expected generation error")
 	}
 }
+
+func TestFishCompletionFilesystemFailures(t *testing.T) {
+	root := t.TempDir()
+	blocker := filepath.Join(root, "blocked")
+	if err := os.WriteFile(blocker, []byte("fixture"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := performSetup(&ShellSetup{ConfigFile: filepath.Join(blocker, "weave.fish")}); err == nil {
+		t.Fatal("expected directory creation error")
+	}
+	bin := filepath.Join(root, "bin")
+	if err := os.MkdirAll(bin, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(bin, "weave"), []byte("#!/bin/sh\nprintf fixture\n"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin)
+	target := filepath.Join(root, "weave.fish")
+	if err := os.Mkdir(target, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := performSetup(&ShellSetup{ConfigFile: target}); err == nil {
+		t.Fatal("expected completion write error")
+	}
+	if err := performSetup(&ShellSetup{ConfigFile: root}); err == nil {
+		t.Fatal("expected config read error")
+	}
+	if err := performSetup(&ShellSetup{ConfigFile: filepath.Join(root, "missing", "bashrc")}); err == nil {
+		t.Fatal("expected config open error")
+	}
+}

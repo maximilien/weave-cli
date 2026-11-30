@@ -54,3 +54,9 @@ func TestAgentDefaultsOverwrite(t *testing.T) {
 		})
 	}
 }
+
+func TestAgentDefaultsMissingParent(t *testing.T) {
+	if err := createDefaultAgentsFile(filepath.Join(t.TempDir(), "missing", "agents.yaml")); err == nil {
+		t.Fatal("expected file write error")
+	}
+}
