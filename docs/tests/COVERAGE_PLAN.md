@@ -1331,6 +1331,23 @@ make them match.
 - Codecov project target remains capped at 100%; patch coverage remains 80%.
   Verify this checkpoint's CI separately after pushing.
 
+### 85.75% checkpoint (2026-12-02)
+
+- The full macOS local gate passed at **85.75%** statement coverage
+  (`23,628 / 27,555`), up 70 covered statements from 85.51%, with four net
+  new production statements. Function coverage remains **98.49%**
+  (`2,088 / 2,120`).
+- Added port-forward service alias/context/exit tests using a temporary kubectl
+  fixture. Fixed cleanup after command exit by stopping signal notification and
+  releasing the signal-waiting goroutine.
+- Added agent command lifecycle tests and a local S3-compatible backup download
+  fixture verifying storage prefix, destination, and downloaded bytes.
+- Added global configuration creation, overwrite-decline preservation, and
+  input-error tests using a temporary home directory.
+- Focused race tests and the full lint/build/coverage gate passed.
+- Codecov project target remains capped at 100%; patch coverage remains 80%.
+  Verify this checkpoint's CI separately after pushing.
+
 ### Path from 77% to 80%
 
 1. Raise low-coverage command packages, beginning with collection,
