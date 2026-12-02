@@ -88,8 +88,15 @@ func runPortForward(cmd *cobra.Command, args []string) error {
 	// Handle Ctrl+C gracefully
 	c := make(chan os.Signal, 1)
 	signal.Notify(c, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(c)
+	done := make(chan struct{})
+	defer close(done)
 	go func() {
-		<-c
+		select {
+		case <-done:
+			return
+		case <-c:
+		}
 		if kubectlCmd.Process != nil {
 			_ = kubectlCmd.Process.Kill()
 		}
