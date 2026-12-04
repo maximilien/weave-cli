@@ -9,14 +9,32 @@ import (
 	"github.com/maximilien/weave-cli/src/pkg/vectordb"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
 
 func TestSemanticEmbeddingProtocol(t *testing.T) {
-	for _, mode := range []string{"default", "limited", "mismatch", "embedding failure", "missing key"} {
+	for _, mode := range []string{"default", "limited", "mismatch", "embedding failure", "missing key", "local provider", "local failure"} {
 		t.Run(mode, func(t *testing.T) {
 			a, e, _ := newNeo4jProtocolFixture()
+			if strings.HasPrefix(mode, "local") {
+				e.dimensions = 384
+				root := t.TempDir()
+				t.Setenv("PATH", root)
+				t.Setenv("HOME", root)
+				v := make([]float64, 384)
+				v[0] = .25
+				data, _ := json.Marshal([][]float64{v})
+				script := "#!/bin/sh\nprintf '%s' '" + string(data) + "'\n"
+				if mode == "local failure" {
+					script = "#!/bin/sh\nif [ \"$#\" -eq 2 ]; then exit 0; fi\nexit 1\n"
+				}
+				if err := os.WriteFile(filepath.Join(root, "python3"), []byte(script), 0700); err != nil {
+					t.Fatal(err)
+				}
+			}
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				var body struct{ Input string }
 				if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
@@ -50,7 +68,7 @@ func TestSemanticEmbeddingProtocol(t *testing.T) {
 				opts.TopK = 2
 			}
 			results, err := a.SearchSemantic(context.Background(), "docs", "find guides", opts)
-			if mode == "mismatch" || mode == "embedding failure" || mode == "missing key" {
+			if mode == "mismatch" || mode == "embedding failure" || mode == "missing key" || mode == "local failure" {
 				if err == nil {
 					t.Fatal("expected embedding failure")
 				}

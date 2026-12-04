@@ -27,9 +27,10 @@ func (d *neo4jFixtureDriver) Close(context.Context) error {
 }
 
 type neo4jFixtureExecutor struct {
-	queries []string
-	params  []map[string]interface{}
-	fail    error
+	dimensions int
+	queries    []string
+	params     []map[string]interface{}
+	fail       error
 }
 
 func neo4jRecord(values map[string]interface{}) *neo4jsdk.Record {
@@ -55,7 +56,12 @@ func (e *neo4jFixtureExecutor) ExecuteQuery(_ context.Context, query string, par
 		records = []*neo4jsdk.Record{neo4jRecord(map[string]interface{}{
 			"name": "docs_vector_idx", "type": "VECTOR", "entityType": "NODE",
 			"labelsOrTypes": []interface{}{"docs"}, "properties": []interface{}{"embedding"},
-			"options": map[string]interface{}{"indexConfig": map[string]interface{}{"vector.dimensions": int64(3)}},
+			"options": map[string]interface{}{"indexConfig": map[string]interface{}{"vector.dimensions": func() int64 {
+				if e.dimensions > 0 {
+					return int64(e.dimensions)
+				}
+				return 3
+			}()}},
 		})}
 	case strings.Contains(query, "SHOW INDEXES") && strings.Contains(query, "type = 'VECTOR'"):
 		records = []*neo4jsdk.Record{
