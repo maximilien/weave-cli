@@ -1348,6 +1348,22 @@ make them match.
 - Codecov project target remains capped at 100%; patch coverage remains 80%.
   Verify this checkpoint's CI separately after pushing.
 
+### 86% checkpoint (2026-12-04)
+
+- The full macOS local gate passed at **86.01%** statement coverage
+  (`23,701 / 27,555`), up 73 covered statements from 85.75%.
+  Function coverage reached **98.54%** (`2,089 / 2,120`).
+- Added local embedding-provider tests for Milvus single/batch writes and
+  MongoDB/Neo4j semantic search. Temporary Python executable fixtures generate
+  known vectors or controlled failures without downloading models. Assertions
+  check persisted vector values, fallback vectors, search results, and errors.
+- Added isolated stack ingestion tests for empty-source failures in single and
+  all-collections modes, including aggregate failure reporting. Temporary
+  kubectl and database factories avoid a live stack or external credentials.
+- Focused race tests and the full lint/build/coverage gate passed.
+- Codecov project target remains capped at 100%; patch coverage remains 80%.
+  Verify this checkpoint's CI separately after pushing.
+
 ### Path from 77% to 80%
 
 1. Raise low-coverage command packages, beginning with collection,
