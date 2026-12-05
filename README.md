@@ -1562,9 +1562,10 @@ weave --config config.yaml mcp serve --transport http --listen 127.0.0.1:8030
 The default is stdio; HTTP exposes Streamable HTTP at `/mcp`. Existing MCP client
 commands remain available. See the [migration status and client configuration](docs/MCP_CONSOLIDATION.md).
 The REPL launches the built-in server automatically. `WEAVE_MCP_STDIO_PATH`
-remains an optional external-server override. Legacy HTTP compatibility is
-available; consolidated-release validation and repository retirement are still
-pending.
+remains an optional external-server override. MCP is included in
+[v0.17.0 and later](https://github.com/maximilien/weave-cli/releases/tag/v0.17.0).
+The former [weave-mcp repository](https://github.com/maximilien/weave-mcp) is
+archived; new MCP features and fixes are maintained here.
 
 ## Testing & Quality
 
