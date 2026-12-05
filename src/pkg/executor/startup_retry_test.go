@@ -58,6 +58,7 @@ func TestExecutorStartupWithLocalMCP(t *testing.T) {
 			t.Chdir(root)
 			t.Setenv("HOME", root)
 			t.Setenv("OPIK_ENABLED", "false")
+			t.Setenv("OPIK_API_KEY", "")
 			t.Setenv("OPENAI_API_KEY", "fixture-key")
 			t.Setenv("EXECUTOR_MCP_FIXTURE", "1")
 			t.Setenv("EXECUTOR_MCP_REJECT", "0")

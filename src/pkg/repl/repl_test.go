@@ -69,6 +69,7 @@ func TestNewReportsExecutorConfigurationErrors(t *testing.T) {
 	viper.Reset()
 	t.Cleanup(viper.Reset)
 	t.Setenv("OPIK_ENABLED", "false")
+	t.Setenv("OPIK_API_KEY", "")
 	t.Setenv("OPENAI_API_KEY", "")
 	t.Setenv("WEAVE_MCP_STDIO_PATH", "")
 

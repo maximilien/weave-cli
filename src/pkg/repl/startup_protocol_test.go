@@ -44,6 +44,7 @@ func TestBatchStartupWithProtocolFixture(t *testing.T) {
 			t.Setenv("HOME", root)
 			t.Setenv("OPENAI_API_KEY", "fixture-key")
 			t.Setenv("OPIK_ENABLED", "false")
+			t.Setenv("OPIK_API_KEY", "")
 			t.Setenv("WEAVE_MCP_STDIO_PATH", os.Args[0])
 			t.Setenv("WEAVE_REPL_PROTOCOL_HELPER", "1")
 			viper.Reset()
