@@ -20,7 +20,7 @@ func NewStdioClient(config *Config) (MCPClient, error) {
 		return nil, fmt.Errorf("stdio client requires stdio transport")
 	}
 
-	client, err := NewClient(config.ServerURL)
+	client, err := NewClient(config.ServerURL, config.Args...)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create stdio client: %w", err)
 	}

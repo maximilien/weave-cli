@@ -52,7 +52,7 @@ func TestNewExecutorValidatesRequiredEnvironment(t *testing.T) {
 	}
 
 	t.Setenv("OPENAI_API_KEY", "test-key")
-	if _, err := NewExecutor(&Config{}); err == nil || !strings.Contains(err.Error(), "WEAVE_MCP_STDIO_PATH") {
+	if _, err := NewExecutor(&Config{StdioPath: "/missing/weave-mcp"}); err == nil || !strings.Contains(err.Error(), "failed to create MCP client") {
 		t.Fatalf("missing MCP path error = %v", err)
 	}
 }

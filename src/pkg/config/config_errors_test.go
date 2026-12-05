@@ -136,14 +136,12 @@ func TestREPLConfigurationErrorBoundaries(t *testing.T) {
 	if configErr == nil || configErr.Error() != "Missing required REPL configuration" {
 		t.Fatalf("unexpected REPL config error: %#v", configErr)
 	}
-	if !configErr.EnvFileExists || !configErr.ConfigFileExists || len(configErr.MissingVars) != 4 {
+	if !configErr.EnvFileExists || !configErr.ConfigFileExists || len(configErr.MissingVars) != 3 {
 		t.Fatalf("unexpected REPL error details: %#v", configErr)
 	}
 	formatted := formatREPLConfigError(configErr)
 	for _, want := range []string{
 		"REPL Configuration Error",
-		"WEAVE_MCP_STDIO_PATH",
-		"weave config update --weave-mcp",
 		"Update your existing .env file",
 	} {
 		if !strings.Contains(formatted, want) {
@@ -162,7 +160,7 @@ func TestREPLConfigurationErrorBoundaries(t *testing.T) {
 	}
 
 	mcpError := formatMCPConnectionError("executable file not found")
-	for _, want := range []string{"REPL MCP Connection Error", "weave config update --weave-mcp", "Binary not found"} {
+	for _, want := range []string{"REPL MCP Connection Error", "weave mcp serve", "Binary not found"} {
 		if !strings.Contains(mcpError, want) {
 			t.Errorf("formatted MCP error missing %q:\n%s", want, mcpError)
 		}
@@ -254,7 +252,7 @@ func TestFormatConfigErrorSpecialCases(t *testing.T) {
 	t.Setenv("WEAVIATE_URL", "fixture")
 	t.Setenv("WEAVIATE_API_KEY", "fixture")
 	t.Setenv("OPENAI_API_KEY", "fixture")
-	if got := FormatConfigError(errors.New("failed to create MCP client: unavailable")); !strings.Contains(got, "REPL Configuration Error") {
+	if got := FormatConfigError(errors.New("failed to create MCP client: unavailable")); !strings.Contains(got, "REPL MCP Connection Error") {
 		t.Fatalf("MCP formatting with configured environment = %q", got)
 	}
 }

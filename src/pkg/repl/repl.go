@@ -25,6 +25,9 @@ import (
 
 // Options holds REPL configuration options
 type Options struct {
+	VectorDBType     string
+	ConfigFile       string
+	EnvFile          string
 	QueryStringsFile string
 	NoConfirm        bool
 	MCPServerURL     string // MCP server URL for direct client calls
@@ -70,15 +73,18 @@ func NewWithOptions(opts Options) (*REPL, error) {
 
 	// Create executor
 	config := &executor.Config{
-		DryRun:       false,
-		NoConfirm:    opts.NoConfirm || viper.GetBool("no-confirm"),
-		Verbose:      viper.GetBool("verbose"),
-		Quiet:        viper.GetBool("quiet"),
-		NoColor:      viper.GetBool("no-color"),
-		OutputFormat: "text",
-		Model:        getModel(),
-		StdioPath:    os.Getenv("WEAVE_MCP_STDIO_PATH"),
-		MaxRetries:   3,
+		DryRun:             false,
+		NoConfirm:          opts.NoConfirm || viper.GetBool("no-confirm"),
+		Verbose:            viper.GetBool("verbose"),
+		Quiet:              viper.GetBool("quiet"),
+		NoColor:            viper.GetBool("no-color"),
+		OutputFormat:       "text",
+		Model:              getModel(),
+		StdioPath:          os.Getenv("WEAVE_MCP_STDIO_PATH"),
+		ServerConfigFile:   opts.ConfigFile,
+		ServerVectorDBType: opts.VectorDBType,
+		ServerEnvFile:      opts.EnvFile,
+		MaxRetries:         3,
 	}
 
 	exec, err := executor.NewExecutor(config)

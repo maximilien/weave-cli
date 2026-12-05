@@ -29,6 +29,7 @@ type MCPClient interface {
 
 // Config configures MCP client connection
 type Config struct {
+	Args        []string          `yaml:"args,omitempty" json:"args,omitempty"`
 	Name        string            `yaml:"name" json:"name"`                                   // Server name
 	ServerURL   string            `yaml:"url" json:"url"`                                     // HTTP URL or stdio command
 	Transport   Transport         `yaml:"transport" json:"transport"`                         // http or stdio

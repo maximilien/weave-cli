@@ -684,6 +684,9 @@ func IsJSONOutput() bool {
 func runREPL(cmd *cobra.Command, args []string) {
 	// Create REPL with options
 	opts := repl.Options{
+		VectorDBType:     vectorDBType,
+		ConfigFile:       cfgFile,
+		EnvFile:          envFile,
 		QueryStringsFile: queryStrings,
 		NoConfirm:        noConfirm,
 		MCPServerURL:     mcpServerURL,

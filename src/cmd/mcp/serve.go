@@ -23,7 +23,11 @@ func newServeCommand() *cobra.Command {
 		if protocol != "stdio" && protocol != "http" {
 			return fmt.Errorf("unsupported server transport %q (use stdio or http)", protocol)
 		}
-		cfg, err := config.LoadConfigWithOptions(config.LoadConfigOptions{ConfigFile: cmd.Flag("config").Value.String(), EnvFile: cmd.Flag("env").Value.String()})
+		selectedType := ""
+		if flag := cmd.Flag("vector-db-type"); flag != nil {
+			selectedType = flag.Value.String()
+		}
+		cfg, err := config.LoadConfigWithOptions(config.LoadConfigOptions{VectorDBType: selectedType, ConfigFile: cmd.Flag("config").Value.String(), EnvFile: cmd.Flag("env").Value.String()})
 		if err != nil {
 			return err
 		}

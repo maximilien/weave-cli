@@ -17,8 +17,8 @@ import (
 // updateCmd represents the config update command
 var updateCmd = &cobra.Command{
 	Use:   "update",
-	Short: "Interactively update configuration files or install weave-mcp",
-	Long: `Interactively create or update .env and config.yaml files, or install weave-mcp binary.
+	Short: "Update configuration or show built-in MCP setup",
+	Long: `Interactively create or update .env and config.yaml files, or show built-in MCP migration instructions.
 
 CONFIGURATION FILES:
 This command provides a guided, interactive way to:
@@ -35,7 +35,8 @@ The command will:
 6. Confirm before saving changes
 
 WEAVE-MCP INSTALLER:
-For REPL mode, you need the weave-mcp binary. The installer will:
+For REPL mode, MCP is included in weave. The legacy setup flag now shows
+built-in server migration instructions. The old standalone installer used to:
 - Auto-detect your platform (macOS/Linux/Windows, amd64/arm64)
 - Download the latest release from GitHub with progress bar
 - Verify checksum for security
@@ -68,17 +69,16 @@ var (
 func init() {
 	updateCmd.Flags().BoolVar(&updateEnv, "env", false, "Update .env file")
 	updateCmd.Flags().BoolVar(&updateConfigYAML, "config-yaml", false, "Update config.yaml file")
-	updateCmd.Flags().BoolVar(&weaveMCP, "weave-mcp", false, "Download and install weave-mcp binary")
+	updateCmd.Flags().BoolVar(&weaveMCP, "weave-mcp", false, "Show built-in MCP migration instructions (legacy compatibility flag)")
 	updateCmd.Flags().BoolVar(&updateGlobal, "global", false, "Update config files in ~/.weave-cli directory (default: current directory)")
 }
 
 func runConfigUpdate(cmd *cobra.Command, args []string) {
 	// Handle weave-mcp installation separately
 	if weaveMCP {
-		if err := runWeaveMCPUpdate(); err != nil {
-			printError(fmt.Sprintf("Failed to install weave-mcp: %v", err))
-			os.Exit(1)
-		}
+		fmt.Println("MCP is included in weave. No separate installation is needed.")
+		fmt.Println("Start the server with: weave mcp serve")
+		fmt.Println("The REPL launches the built-in server automatically unless WEAVE_MCP_STDIO_PATH overrides it.")
 		return
 	}
 

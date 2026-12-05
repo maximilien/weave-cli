@@ -97,8 +97,16 @@ func (r *MCPResponse) UnmarshalJSON(data []byte) error {
 }
 
 // NewClient creates a new MCP client
-func NewClient(stdioPath string) (*Client, error) {
-	cmd := exec.Command(stdioPath)
+func NewClient(stdioPath string, args ...string) (*Client, error) {
+	if stdioPath == "" {
+		executable, err := os.Executable()
+		if err != nil {
+			return nil, fmt.Errorf("failed to locate weave executable: %w", err)
+		}
+		stdioPath = executable
+		args = append([]string{"mcp", "serve"}, args...)
+	}
+	cmd := exec.Command(stdioPath, args...)
 
 	// Try to find project root by looking for .env file
 	// This ensures the MCP server can find configuration files

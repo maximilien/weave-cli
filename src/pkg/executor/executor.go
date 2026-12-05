@@ -42,15 +42,18 @@ type reportAgent interface {
 
 // Config holds executor configuration
 type Config struct {
-	DryRun       bool
-	NoConfirm    bool
-	Verbose      bool
-	Quiet        bool
-	NoColor      bool
-	OutputFormat string
-	Model        string
-	StdioPath    string
-	MaxRetries   int
+	DryRun             bool
+	NoConfirm          bool
+	Verbose            bool
+	Quiet              bool
+	NoColor            bool
+	OutputFormat       string
+	Model              string
+	StdioPath          string
+	ServerConfigFile   string
+	ServerVectorDBType string
+	ServerEnvFile      string
+	MaxRetries         int
 }
 
 // NewExecutor creates a new Executor
@@ -98,11 +101,27 @@ func NewExecutor(config *Config) (*Executor, error) {
 	if stdioPath == "" {
 		stdioPath = os.Getenv("WEAVE_MCP_STDIO_PATH")
 	}
+	var serverArgs []string
 	if stdioPath == "" {
-		return nil, fmt.Errorf("WEAVE_MCP_STDIO_PATH must be configured")
+		if config.ServerVectorDBType != "" {
+			serverArgs = append(serverArgs, "--vector-db-type", config.ServerVectorDBType)
+		}
+		if config.ServerConfigFile != "" {
+			path, err := filepath.Abs(config.ServerConfigFile)
+			if err != nil {
+				return nil, fmt.Errorf("resolve MCP config path: %w", err)
+			}
+			serverArgs = append(serverArgs, "--config", path)
+		}
+		if config.ServerEnvFile != "" {
+			path, err := filepath.Abs(config.ServerEnvFile)
+			if err != nil {
+				return nil, fmt.Errorf("resolve MCP environment path: %w", err)
+			}
+			serverArgs = append(serverArgs, "--env", path)
+		}
 	}
-
-	mcpClient, err := mcp.NewClient(stdioPath)
+	mcpClient, err := mcp.NewClient(stdioPath, serverArgs...)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create MCP client: %w", err)
 	}

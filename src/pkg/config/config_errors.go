@@ -72,7 +72,6 @@ func CheckREPLRequiredEnvVars() *ConfigError {
 		"WEAVIATE_URL",
 		"WEAVIATE_API_KEY",
 		"OPENAI_API_KEY",
-		"WEAVE_MCP_STDIO_PATH",
 	}
 
 	var missing []string
@@ -302,85 +301,25 @@ func formatMCPConnectionError(errMsg string) string {
 
 		sb.WriteString("\nFor more information:\n")
 		sb.WriteString("  • Full example: https://github.com/maximilien/weave-cli/blob/main/config.yaml.example\n")
-		sb.WriteString("  • weave-mcp repo: https://github.com/maximilien/weave-mcp\n")
+		sb.WriteString("  • MCP migration: https://github.com/maximilien/weave-cli/blob/main/docs/MCP_CONSOLIDATION.md\n")
 
 		return sb.String()
 	}
 
-	// Check if it's a "binary not found" error
-	mcpPath := os.Getenv("WEAVE_MCP_STDIO_PATH")
-	binaryNotFound := strings.Contains(errMsg, "no such file or directory") ||
-		strings.Contains(errMsg, "executable file not found")
-
-	if binaryNotFound {
-		sb.WriteString(fmt.Sprintf("Error: %s\n\n", errMsg))
-
-		sb.WriteString("💡 Quick Fix - Install weave-mcp with one command:\n\n")
-		sb.WriteString("   weave config update --weave-mcp\n\n")
-		sb.WriteString("   This will automatically:\n")
-		sb.WriteString("   • Detect your platform (macOS/Linux/Windows)\n")
-		sb.WriteString("   • Download the latest release from GitHub\n")
-		sb.WriteString("   • Verify the checksum\n")
-		sb.WriteString("   • Install to ~/.local/bin (or your chosen location)\n")
-		sb.WriteString("   • Provide setup instructions\n\n")
-
-		if mcpPath != "" {
-			sb.WriteString(fmt.Sprintf("Current WEAVE_MCP_STDIO_PATH: %s\n", mcpPath))
-			if _, err := os.Stat(mcpPath); os.IsNotExist(err) {
-				sb.WriteString("⚠️  Binary not found at this path!\n\n")
-			}
-		} else {
-			sb.WriteString("⚠️  WEAVE_MCP_STDIO_PATH environment variable is not set\n\n")
-		}
-
-		sb.WriteString("For more information:\n")
-		sb.WriteString("  • weave-mcp repo: https://github.com/maximilien/weave-mcp\n")
-		sb.WriteString("  • Run: weave config update --weave-mcp --help\n")
-
-		return sb.String()
-	}
-
-	// Generic MCP error handling
 	sb.WriteString(fmt.Sprintf("Error: %s\n\n", errMsg))
-
-	sb.WriteString("💡 Quick Fix - Install or reinstall weave-mcp:\n\n")
-	sb.WriteString("   weave config update --weave-mcp\n\n")
-
-	// Troubleshooting steps
-	sb.WriteString("Troubleshooting steps:\n\n")
-
-	sb.WriteString("1. Verify weave-mcp binary path:\n")
-	if mcpPath != "" {
-		sb.WriteString(fmt.Sprintf("   Current path: %s\n", mcpPath))
-		if _, err := os.Stat(mcpPath); os.IsNotExist(err) {
-			sb.WriteString("   ⚠️  Binary not found at this path!\n")
-		} else if err != nil {
-			sb.WriteString(fmt.Sprintf("   ⚠️  Cannot access binary: %v\n", err))
+	sb.WriteString("MCP is included in weave. Test it with: weave mcp serve\n")
+	sb.WriteString("Check database configuration with: weave config show\n")
+	if mcpPath := os.Getenv("WEAVE_MCP_STDIO_PATH"); mcpPath != "" {
+		sb.WriteString(fmt.Sprintf("External MCP override: %s\n", mcpPath))
+		if _, err := os.Stat(mcpPath); err == nil {
+			sb.WriteString("Binary exists\n")
 		} else {
-			sb.WriteString("   ✓ Binary exists\n")
+			sb.WriteString("Binary not found or inaccessible\n")
 		}
+		sb.WriteString("Unset WEAVE_MCP_STDIO_PATH to use the built-in server.\n")
 	} else {
-		sb.WriteString("   ⚠️  WEAVE_MCP_STDIO_PATH not set\n")
+		sb.WriteString("The REPL launches the built-in MCP server automatically.\n")
 	}
-	sb.WriteString("\n")
-
-	sb.WriteString("2. Install weave-mcp using the installer:\n")
-	sb.WriteString("   weave config update --weave-mcp\n\n")
-
-	sb.WriteString("3. Or manually build from source:\n")
-	sb.WriteString("   git clone https://github.com/maximilien/weave-mcp.git\n")
-	sb.WriteString("   cd weave-mcp && go build -o bin/weave-mcp-stdio cmd/stdio/main.go\n\n")
-
-	sb.WriteString("4. Check environment variables are set:\n")
-	sb.WriteString("   echo $WEAVE_MCP_STDIO_PATH\n")
-	sb.WriteString("   echo $OPENAI_API_KEY\n")
-	sb.WriteString("   echo $WEAVIATE_URL\n")
-	sb.WriteString("   echo $WEAVIATE_API_KEY\n\n")
-
-	sb.WriteString("For more information:\n")
-	sb.WriteString("  • weave-mcp repo: https://github.com/maximilien/weave-mcp\n")
-	sb.WriteString("  • weave config show    # Show current configuration\n")
-
 	return sb.String()
 }
 

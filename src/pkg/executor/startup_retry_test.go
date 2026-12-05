@@ -17,6 +17,11 @@ import (
 
 func TestMain(m *testing.M) {
 	if os.Getenv("EXECUTOR_MCP_FIXTURE") == "1" {
+		if os.Getenv("EXECUTOR_MCP_EXPECT_SELF") == "1" {
+			if len(os.Args) != 7 || os.Args[1] != "mcp" || os.Args[2] != "serve" || os.Args[3] != "--config" || os.Args[5] != "--env" || !strings.HasSuffix(os.Args[4], "fixture.yaml") || !strings.HasSuffix(os.Args[6], "fixture.env") {
+				os.Exit(2)
+			}
+		}
 		scanner := bufio.NewScanner(os.Stdin)
 		for scanner.Scan() {
 			var request struct {
@@ -47,7 +52,7 @@ func TestMain(m *testing.M) {
 }
 
 func TestExecutorStartupWithLocalMCP(t *testing.T) {
-	for _, mode := range []string{"explicit path", "environment path", "rejected tools", "missing executable"} {
+	for _, mode := range []string{"explicit path", "environment path", "builtin server", "rejected tools", "missing executable"} {
 		t.Run(mode, func(t *testing.T) {
 			root := t.TempDir()
 			t.Chdir(root)
@@ -58,6 +63,12 @@ func TestExecutorStartupWithLocalMCP(t *testing.T) {
 			t.Setenv("EXECUTOR_MCP_REJECT", "0")
 			t.Setenv("WEAVE_MCP_STDIO_PATH", os.Args[0])
 			cfg := &Config{Quiet: true, NoColor: true, Verbose: true}
+			if mode == "builtin server" {
+				t.Setenv("EXECUTOR_MCP_EXPECT_SELF", "1")
+				t.Setenv("WEAVE_MCP_STDIO_PATH", "")
+				cfg.ServerConfigFile = "fixture.yaml"
+				cfg.ServerEnvFile = "fixture.env"
+			}
 			if mode == "explicit path" {
 				cfg.StdioPath = os.Args[0]
 				t.Setenv("WEAVE_MCP_STDIO_PATH", "ignored")
