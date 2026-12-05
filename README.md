@@ -1567,6 +1567,14 @@ remains an optional external-server override. MCP is included in
 The former [weave-mcp repository](https://github.com/maximilien/weave-mcp) is
 archived; new MCP features and fixes are maintained here.
 
+## Use with coding agents
+
+Install the [Weave CLI skill](docs/AGENT_SKILL.md) for Codex, Claude Code, or
+another Agent Skills-compatible agent. It covers CLI workflows and built-in MCP
+setup, with explicit database selection and operation scope. This checkout
+includes discovery links for Codex and Claude Code; personal installation makes
+it available in other projects.
+
 ## Testing & Quality
 
 ### Test Coverage
