@@ -10,8 +10,8 @@ import (
 // MCPCmd represents the mcp command group
 var MCPCmd = &cobra.Command{
 	Use:   "mcp",
-	Short: "MCP (Model Context Protocol) client commands",
-	Long: `MCP (Model Context Protocol) client commands.
+	Short: "MCP (Model Context Protocol) server and client commands",
+	Long: `MCP (Model Context Protocol) server and client commands.
 
 Connect to external MCP servers to access tools and services.
 Supports both HTTP and stdio transports.

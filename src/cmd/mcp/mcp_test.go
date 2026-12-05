@@ -14,7 +14,7 @@ import (
 )
 
 func TestMCPCommandContractsAndValidation(t *testing.T) {
-	if MCPCmd.Use != "mcp" || len(MCPCmd.Commands()) != 3 {
+	if MCPCmd.Use != "mcp" || len(MCPCmd.Commands()) != 4 {
 		t.Fatalf("MCPCmd = %q with %d subcommands", MCPCmd.Use, len(MCPCmd.Commands()))
 	}
 	if err := callCmd.ValidateArgs([]string{"tool"}); err != nil {
