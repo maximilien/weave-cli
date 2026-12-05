@@ -5,11 +5,12 @@ package milvus
 import (
 	"context"
 	"encoding/json"
-	"github.com/maximilien/weave-cli/src/pkg/vectordb"
-	"github.com/milvus-io/milvus-sdk-go/v2/entity"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/maximilien/weave-cli/src/pkg/vectordb"
+	"github.com/milvus-io/milvus-sdk-go/v2/entity"
 )
 
 func TestLocalEmbeddingDocumentWrites(t *testing.T) {

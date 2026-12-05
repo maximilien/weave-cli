@@ -3,11 +3,12 @@
 package agents
 
 import (
-	pkgagents "github.com/maximilien/weave-cli/src/pkg/agents"
-	"github.com/spf13/cobra"
 	"os"
 	"path/filepath"
 	"testing"
+
+	pkgagents "github.com/maximilien/weave-cli/src/pkg/agents"
+	"github.com/spf13/cobra"
 )
 
 func TestAgentCommandExecutionLifecycle(t *testing.T) {

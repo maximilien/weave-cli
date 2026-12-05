@@ -6,10 +6,11 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
-	"github.com/maximilien/weave-cli/src/pkg/mcp"
 	"os"
 	"testing"
 	"time"
+
+	"github.com/maximilien/weave-cli/src/pkg/mcp"
 )
 
 func TestMain(m *testing.M) {

@@ -3,11 +3,12 @@
 package stack
 
 import (
-	stackpkg "github.com/maximilien/weave-cli/src/pkg/stack"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	stackpkg "github.com/maximilien/weave-cli/src/pkg/stack"
 )
 
 func TestPortForwardServiceRouting(t *testing.T) {

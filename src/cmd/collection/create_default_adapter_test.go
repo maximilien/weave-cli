@@ -5,6 +5,9 @@ package collection
 
 import (
 	"fmt"
+	"os"
+	"testing"
+
 	"github.com/maximilien/weave-cli/src/pkg/vectordb"
 	"github.com/maximilien/weave-cli/src/pkg/vectordb/milvus"
 	"github.com/maximilien/weave-cli/src/pkg/vectordb/neo4j"
@@ -12,8 +15,6 @@ import (
 	"github.com/maximilien/weave-cli/src/pkg/vectordb/qdrant"
 	"github.com/maximilien/weave-cli/src/pkg/vectordb/supabase"
 	"github.com/spf13/viper"
-	"os"
-	"testing"
 )
 
 func TestCreateDefaultCollectionRoutesToAdapter(t *testing.T) {

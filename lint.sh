@@ -126,7 +126,7 @@ if command_exists go; then
     if command_exists goimports; then
         print_status "Checking imports..."
         if [ "$(goimports -l src/)" ]; then
-            print_warning "Unused imports found. Run 'goimports -w src/' to fix"
+            print_warning "Import formatting needs updating. Run 'goimports -w src/' to fix"
         else
             print_success "Import check passed!"
         fi

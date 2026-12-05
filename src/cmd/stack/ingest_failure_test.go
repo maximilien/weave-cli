@@ -3,13 +3,14 @@
 package stack
 
 import (
-	stackpkg "github.com/maximilien/weave-cli/src/pkg/stack"
-	"github.com/maximilien/weave-cli/src/pkg/vectordb"
-	"github.com/maximilien/weave-cli/src/pkg/vectordb/milvus"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	stackpkg "github.com/maximilien/weave-cli/src/pkg/stack"
+	"github.com/maximilien/weave-cli/src/pkg/vectordb"
+	"github.com/maximilien/weave-cli/src/pkg/vectordb/milvus"
 )
 
 type ingestionFixtureFactory struct {

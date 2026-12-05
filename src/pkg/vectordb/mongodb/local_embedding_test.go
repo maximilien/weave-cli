@@ -5,13 +5,14 @@ package mongodb
 import (
 	"context"
 	"encoding/json"
-	"github.com/maximilien/weave-cli/src/pkg/vectordb"
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/mongo/integration/mtest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/maximilien/weave-cli/src/pkg/vectordb"
+	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/mongo/integration/mtest"
 )
 
 func TestLocalSemanticEmbeddingProtocol(t *testing.T) {

@@ -4,15 +4,16 @@ package mcpserver
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"time"
+
 	"github.com/maximilien/weave-cli/src/pkg/config"
 	"github.com/maximilien/weave-cli/src/pkg/vectordb"
 	_ "github.com/maximilien/weave-cli/src/pkg/vectordb/mock"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.uber.org/zap"
-	"net/http"
-	"net/http/httptest"
-	"testing"
-	"time"
 )
 
 func TestSDKToolDiscoveryAndCall(t *testing.T) {

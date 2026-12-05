@@ -5,11 +5,12 @@ package qdrant
 import (
 	"context"
 	"encoding/json"
-	"github.com/maximilien/weave-cli/src/pkg/llm"
-	"github.com/maximilien/weave-cli/src/pkg/vectordb"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/maximilien/weave-cli/src/pkg/llm"
+	"github.com/maximilien/weave-cli/src/pkg/vectordb"
 )
 
 func TestEmbeddingWriteProtocol(t *testing.T) {

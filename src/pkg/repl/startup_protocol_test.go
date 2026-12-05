@@ -5,13 +5,14 @@ package repl
 import (
 	"bufio"
 	"encoding/json"
-	"github.com/spf13/viper"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/spf13/viper"
 )
 
 func TestMain(m *testing.M) {

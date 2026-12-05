@@ -3,8 +3,9 @@
 package supabase
 
 import (
-	"github.com/maximilien/weave-cli/src/pkg/vectordb"
 	"testing"
+
+	"github.com/maximilien/weave-cli/src/pkg/vectordb"
 )
 
 func TestAdapterInitializationWithoutDatabaseConnection(t *testing.T) {

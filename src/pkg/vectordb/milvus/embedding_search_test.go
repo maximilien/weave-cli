@@ -6,12 +6,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"github.com/maximilien/weave-cli/src/pkg/llm"
-	"github.com/maximilien/weave-cli/src/pkg/vectordb"
-	"github.com/milvus-io/milvus-sdk-go/v2/client"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/maximilien/weave-cli/src/pkg/llm"
+	"github.com/maximilien/weave-cli/src/pkg/vectordb"
+	"github.com/milvus-io/milvus-sdk-go/v2/client"
 )
 
 func TestEmbeddingSearchProtocol(t *testing.T) {

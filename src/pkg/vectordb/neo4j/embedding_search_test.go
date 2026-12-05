@@ -5,14 +5,15 @@ package neo4j
 import (
 	"context"
 	"encoding/json"
-	"github.com/maximilien/weave-cli/src/pkg/llm"
-	"github.com/maximilien/weave-cli/src/pkg/vectordb"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/maximilien/weave-cli/src/pkg/llm"
+	"github.com/maximilien/weave-cli/src/pkg/vectordb"
 )
 
 func TestSemanticEmbeddingProtocol(t *testing.T) {

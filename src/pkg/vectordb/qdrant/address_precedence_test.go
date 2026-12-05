@@ -3,8 +3,9 @@
 package qdrant
 
 import (
-	"github.com/maximilien/weave-cli/src/pkg/vectordb"
 	"testing"
+
+	"github.com/maximilien/weave-cli/src/pkg/vectordb"
 )
 
 func TestAddressConfigurationPrecedence(t *testing.T) {

@@ -3,10 +3,11 @@
 package config
 
 import (
-	"github.com/spf13/cobra"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/spf13/cobra"
 )
 
 func TestGlobalConfigurationCreation(t *testing.T) {
