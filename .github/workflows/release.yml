@@ -163,6 +163,11 @@ jobs:
           name: macos
           path: dist/
 
+      - name: Package portable agent skill
+        run: |
+          cd skills
+          zip -r ../dist/weave-cli-skill.zip weave-cli
+
       - name: Create checksums
         run: |
           cd dist
@@ -191,6 +196,10 @@ jobs:
           - **macOS AMD64**: `weave-darwin-amd64`
           - **macOS ARM64**: `weave-darwin-arm64`
           - **Windows AMD64**: `weave-windows-amd64.exe`
+
+          The portable Agent Skill is available as `weave-cli-skill.zip`.
+          See `docs/AGENT_SKILL.md` for installation and `docs/AGENT_QUICKSTART.md`
+          for CLI, skill, and MCP examples.
 
           ### Installation
 
