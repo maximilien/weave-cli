@@ -36,9 +36,11 @@ Existing `weave mcp list/call/test` client commands are preserved.
 
 ## Remaining migration work
 
-1. Add executable-plus-arguments support to the internal stdio client and make
-   REPL/executor self-launch `weave mcp serve` by default. Preserve explicit
-   `WEAVE_MCP_STDIO_PATH` overrides during transition.
+1. Completed: stdio clients accept literal executable arguments; REPL/executor
+   self-launch `weave mcp serve` unless an explicit path overrides it. Config
+   and environment file paths are made absolute before forwarding to the child.
+   The legacy `config update --weave-mcp` flag now displays migration guidance
+   and performs no download.
 2. Migrate legacy HTTP JSON-RPC compatibility, server authentication and launch
    options, and the old repository's binary/integration test matrix. Verify
    clients that use the old HTTP routes separately from Streamable HTTP clients.
@@ -66,3 +68,22 @@ coverage target.
 
 The initial migration passed the full lint/build/coverage gate and vulnerability
 scan (no affected code), with SDK v1.4.1.
+
+## Coverage requirement
+
+Overall Go statement coverage must remain at or above **80%** throughout this
+feature migration. Verify the full coverage profile before pushing each step;
+protocol and self-launch tests must preserve the explicit external-binary path.
+
+## Self-launch step validation
+
+The REPL now self-launches the same executable as `weave mcp serve`, with
+absolute config/environment paths and explicit database-type selection forwarded.
+An explicit executor path or `WEAVE_MCP_STDIO_PATH` still wins. Generic stdio
+client configuration accepts `args` as literal arguments, without a shell.
+
+The full lint/build/coverage gate passed at **84.23% statement coverage**
+(23,941 / 28,423), above the required 80% floor. Race tests cover self-launch
+arguments, external overrides, and configuration behavior. A built-binary batch
+REPL smoke test passed with the override absent, and the legacy install flag
+returned built-in instructions without downloading anything.

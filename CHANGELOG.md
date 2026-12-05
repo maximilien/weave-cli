@@ -9,10 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- REPL/executor now launch the built-in MCP server by default, forwarding config,
+  environment file, and database selection. Explicit external stdio paths remain
+  supported. The legacy MCP install flag now shows no-download migration guidance.
 - Initial weave-mcp server consolidation: `weave mcp serve` exposes the existing
   31-tool catalog over stdio or Streamable HTTP, with shared CLI configuration
-  and database factories. Existing MCP client commands are preserved. REPL
-  self-launch and legacy distribution/HTTP migration remain pending.
+  and database factories. Existing MCP client commands are preserved. Legacy
+  HTTP compatibility and repository retirement remain pending.
 
 
 ## [0.16.0] - 2026-12-05

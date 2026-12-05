@@ -18,44 +18,19 @@ import (
 var updateCmd = &cobra.Command{
 	Use:   "update",
 	Short: "Update configuration or show built-in MCP setup",
-	Long: `Interactively create or update .env and config.yaml files, or show built-in MCP migration instructions.
+	Long: `Interactively create or update .env and config.yaml files.
 
-CONFIGURATION FILES:
-This command provides a guided, interactive way to:
-- Create .env file from .env.example with your credentials
-- Create config.yaml from config.yaml.example with your settings
-- Update existing configuration files
-
-The command will:
-1. Load existing values (if files exist) or use examples
-2. Prompt you for each configuration value
-3. Hide secrets (API keys, passwords) during input
-4. Allow you to skip values to keep current/default
-5. Allow you to quit at any time (Ctrl+C or type 'quit')
-6. Confirm before saving changes
-
-WEAVE-MCP INSTALLER:
-For REPL mode, MCP is included in weave. The legacy setup flag now shows
-built-in server migration instructions. The old standalone installer used to:
-- Auto-detect your platform (macOS/Linux/Windows, amd64/arm64)
-- Download the latest release from GitHub with progress bar
-- Verify checksum for security
-- Prompt for installation location (default: ~/.local/bin)
-- Make binary executable
-- Provide setup instructions for environment variables
+MCP is included in weave. The REPL starts its built-in server automatically.
+Use 'weave mcp serve' to run the server for an external client.
+The legacy --weave-mcp flag prints migration instructions without downloading
+or installing a standalone binary. An explicit WEAVE_MCP_STDIO_PATH remains
+an optional external-server override.
 
 Examples:
-  # Update .env file interactively
   weave config update --env
-
-  # Update config.yaml file interactively
   weave config update --config-yaml
-
-  # Install weave-mcp binary for REPL mode
-  weave config update --weave-mcp
-
-  # Update both configuration files
-  weave config update --env --config-yaml`,
+  weave config update --env --global
+  weave config update --weave-mcp`,
 	Run: runConfigUpdate,
 }
 

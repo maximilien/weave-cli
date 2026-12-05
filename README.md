@@ -600,8 +600,11 @@ Weave CLI automatically detects missing configuration:
 # Try any command - you'll get prompted to configure interactively
 weave cols ls
 
-# Or install latest release of weave-mcp for REPL mode
-weave config update --weave-mcp
+# MCP is built in; the REPL launches it automatically
+weave
+
+# Or run the MCP server directly for an external client
+weave mcp serve
 ```
 
 **Configuration Precedence** (highest to lowest):
@@ -1558,8 +1561,9 @@ weave --config config.yaml mcp serve --transport http --listen 127.0.0.1:8030
 
 The default is stdio; HTTP exposes Streamable HTTP at `/mcp`. Existing MCP client
 commands remain available. See the [migration status and client configuration](docs/MCP_CONSOLIDATION.md).
-REPL self-launch and legacy installer/HTTP compatibility migration are still pending;
-the old weave-mcp repository is not yet retired.
+The REPL launches the built-in server automatically. `WEAVE_MCP_STDIO_PATH`
+remains an optional external-server override. Legacy HTTP compatibility and
+repository retirement are still pending.
 
 ## Testing & Quality
 

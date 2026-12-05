@@ -142,7 +142,7 @@ Supports Weaviate (cloud/local), Milvus (local/cloud), MongoDB Atlas, Supabase P
   weave config create --env            # Create new .env file interactively
   weave config update --env            # Update existing .env file
   weave config sync                    # Sync local config to ~/.weave-cli
-  weave config update --weave-mcp      # Install weave-mcp binary for REPL
+  weave mcp serve                     # Start the built-in MCP server
   weave config show                    # Show current configuration
   weave config list                    # List all configured databases
   weave health check                   # Check database health
