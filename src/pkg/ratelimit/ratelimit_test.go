@@ -57,29 +57,17 @@ func TestNewLimiter_OSS(t *testing.T) {
 
 func TestLimiter_Wait_OpenAI(t *testing.T) {
 	limiter := NewLimiter("text-embedding-3-small")
-	ctx := context.Background()
-
-	// Should allow first request immediately
-	start := time.Now()
-	err := limiter.Wait(ctx)
-	elapsed := time.Since(start)
-
-	require.NoError(t, err)
-	assert.Less(t, elapsed, 10*time.Millisecond, "First request should be immediate")
-
-	// Should allow burst requests
-	for i := 0; i < OpenAIBurst; i++ {
-		err := limiter.Wait(ctx)
-		require.NoError(t, err)
-	}
-
-	// Next request should be rate limited
-	start = time.Now()
-	err = limiter.Wait(ctx)
-	elapsed = time.Since(start)
-
-	require.NoError(t, err)
-	assert.Greater(t, elapsed, 10*time.Millisecond, "Should be rate limited after burst")
+	require.Equal(t, OpenAIBurst, limiter.limiter.Burst())
+	require.InDelta(t, float64(OpenAIRPM)/60, float64(limiter.limiter.Limit()), 0.000001)
+	require.NoError(t, limiter.Wait(context.Background()))
+	// A slow deterministic refill rate makes the deadline test independent of
+	// scheduler delays and token refills during burst consumption.
+	limiter = NewLimiter("text-embedding-3-small")
+	limiter.limiter.SetLimit(1)
+	require.True(t, limiter.limiter.AllowN(time.Now(), OpenAIBurst))
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+	require.Error(t, limiter.Wait(ctx), "exhausted burst must reject a deadline before the next token")
 }
 
 func TestLimiter_Wait_OSS(t *testing.T) {
