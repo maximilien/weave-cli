@@ -251,6 +251,13 @@ func (h *HTTPClient) sendNotification(ctx context.Context, req MCPRequest) error
 	}
 
 	httpReq.Header.Set("Content-Type", "application/json")
+	httpReq.Header.Set("Accept", "application/json")
+	if h.config.Auth != nil {
+		h.addAuthHeaders(httpReq)
+	}
+	for key, value := range h.config.Headers {
+		httpReq.Header.Set(key, value)
+	}
 
 	resp, err := h.httpClient.Do(httpReq)
 	if err != nil {
@@ -259,7 +266,7 @@ func (h *HTTPClient) sendNotification(ctx context.Context, req MCPRequest) error
 	defer resp.Body.Close()
 
 	// Notifications don't expect responses, just check status
-	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusNoContent {
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusNoContent && resp.StatusCode != http.StatusAccepted {
 		body, _ := io.ReadAll(resp.Body)
 		return fmt.Errorf("HTTP %d: %s", resp.StatusCode, string(body))
 	}

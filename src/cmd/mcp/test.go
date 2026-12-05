@@ -55,6 +55,9 @@ func runMCPTest(cmd *cobra.Command, args []string) error {
 
 	// Test 1: Create client
 	fmt.Printf("%s Creating MCP client...\n", cyan("1."))
+	if err := applyClientAuthentication(config); err != nil {
+		return err
+	}
 	client, err := mcp.NewMCPClient(config)
 	if err != nil {
 		fmt.Printf("  %s Failed to create client: %v\n\n", red("✗"), err)

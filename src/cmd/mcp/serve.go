@@ -5,6 +5,7 @@ package mcp
 import (
 	"context"
 	"fmt"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -19,10 +20,30 @@ import (
 )
 
 func newServeCommand() *cobra.Command {
-	var protocol, address string
+	var protocol, address, tokenEnv, certFile, keyFile string
 	cmd := &cobra.Command{Use: "serve", Short: "Serve Weave tools over MCP", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, args []string) error {
 		if protocol != "stdio" && protocol != "http" {
 			return fmt.Errorf("unsupported server transport %q (use stdio or http)", protocol)
+		}
+		token := ""
+		if protocol == "http" {
+			if (certFile == "") != (keyFile == "") {
+				return fmt.Errorf("--tls-cert and --tls-key must be provided together")
+			}
+			if tokenEnv != "" {
+				token = os.Getenv(tokenEnv)
+				if token == "" {
+					return fmt.Errorf("authentication token environment variable %q is empty", tokenEnv)
+				}
+			}
+			host, _, err := net.SplitHostPort(address)
+			if err != nil {
+				return fmt.Errorf("invalid listen address: %w", err)
+			}
+			ip := net.ParseIP(host)
+			if host != "localhost" && (ip == nil || !ip.IsLoopback()) && token == "" {
+				return fmt.Errorf("non-loopback HTTP listeners require --auth-token-env")
+			}
 		}
 		selectedType := ""
 		if flag := cmd.Flag("vector-db-type"); flag != nil {
@@ -47,16 +68,19 @@ func newServeCommand() *cobra.Command {
 		if protocol == "stdio" {
 			return server.SDKServer().Run(ctx, &sdk.StdioTransport{})
 		}
-		mux := http.NewServeMux()
-		mux.Handle("/mcp", sdk.NewStreamableHTTPHandler(func(*http.Request) *sdk.Server { return server.SDKServer() }, nil))
-		httpServer := &http.Server{Addr: address, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
+		httpServer := &http.Server{Addr: address, Handler: server.HTTPHandler(token), ReadHeaderTimeout: 10 * time.Second}
+
 		go func() {
 			<-ctx.Done()
 			shutdownCtx, stop := context.WithTimeout(context.Background(), 10*time.Second)
 			defer stop()
 			_ = httpServer.Shutdown(shutdownCtx)
 		}()
-		err = httpServer.ListenAndServe()
+		if certFile != "" {
+			err = httpServer.ListenAndServeTLS(certFile, keyFile)
+		} else {
+			err = httpServer.ListenAndServe()
+		}
 		if err == http.ErrServerClosed {
 			return nil
 		}
@@ -64,6 +88,9 @@ func newServeCommand() *cobra.Command {
 	}}
 	cmd.Flags().StringVar(&protocol, "transport", "stdio", "Server transport: stdio or http")
 	cmd.Flags().StringVar(&address, "listen", "127.0.0.1:8030", "HTTP listen address")
+	cmd.Flags().StringVar(&tokenEnv, "auth-token-env", "", "Environment variable containing the HTTP bearer token")
+	cmd.Flags().StringVar(&certFile, "tls-cert", "", "HTTP TLS certificate file")
+	cmd.Flags().StringVar(&keyFile, "tls-key", "", "HTTP TLS private key file")
 	return cmd
 }
 func init() { MCPCmd.AddCommand(newServeCommand()) }

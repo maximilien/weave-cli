@@ -4,6 +4,10 @@
 package mcp
 
 import (
+	"fmt"
+	"os"
+
+	clientmcp "github.com/maximilien/weave-cli/src/pkg/mcp"
 	"github.com/spf13/cobra"
 )
 
@@ -29,12 +33,14 @@ Examples:
 
 var (
 	// Global MCP flags
-	serverURL string
-	transport string
-	timeout   int
+	serverURL      string
+	clientTokenEnv string
+	transport      string
+	timeout        int
 )
 
 func init() {
+	MCPCmd.PersistentFlags().StringVar(&clientTokenEnv, "client-token-env", "", "Environment variable containing a bearer token for MCP client commands")
 	// Add persistent flags for all mcp subcommands
 	MCPCmd.PersistentFlags().StringVar(&serverURL, "server", "", "MCP server URL (HTTP) or command (stdio)")
 	MCPCmd.PersistentFlags().StringVar(&transport, "transport", "http", "Transport protocol (http or stdio)")
@@ -44,4 +50,16 @@ func init() {
 	MCPCmd.AddCommand(listCmd)
 	MCPCmd.AddCommand(callCmd)
 	MCPCmd.AddCommand(testCmd)
+}
+
+func applyClientAuthentication(cfg *clientmcp.Config) error {
+	if clientTokenEnv == "" {
+		return nil
+	}
+	token := os.Getenv(clientTokenEnv)
+	if token == "" {
+		return fmt.Errorf("client authentication token environment variable %q is empty", clientTokenEnv)
+	}
+	cfg.Auth = &clientmcp.Auth{Type: "bearer", Token: token}
+	return nil
 }

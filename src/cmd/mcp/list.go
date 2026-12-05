@@ -53,6 +53,9 @@ func runMCPList(cmd *cobra.Command, args []string) error {
 	}
 
 	// Create client
+	if err := applyClientAuthentication(config); err != nil {
+		return err
+	}
 	client, err := mcp.NewMCPClient(config)
 	if err != nil {
 		return fmt.Errorf("failed to create MCP client: %w", err)
