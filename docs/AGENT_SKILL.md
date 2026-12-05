@@ -10,12 +10,30 @@ The skill is guidance, not an executable or MCP connection. Install
 use v0.17.0 or later for built-in MCP. Existing configuration and credentials
 are still required to operate a real database.
 
+## Install from a release ZIP
+
+Download `weave-cli-skill.zip` and `checksums.txt` from
+[v0.18.0 or later](https://github.com/maximilien/weave-cli/releases/tag/v0.18.0).
+Verify the archive hash against `checksums.txt`, then extract it:
+
+```bash
+unzip weave-cli-skill.zip -d ./weave-skill
+```
+
+The archive contains `weave-cli/SKILL.md`, `references/`, and optional Codex UI
+metadata. Copy the extracted `weave-cli` folder to `~/.agents/skills/` for Codex
+or `~/.claude/skills/` for Claude Code. Inspect any existing `weave-cli` entry
+before copying; preserve local modifications. On Windows use your ZIP extractor
+and the equivalent user-profile skill directory for your agent.
+
+For a combined CLI, skill, and MCP walkthrough, see the
+[agent quickstart](AGENT_QUICKSTART.md).
+
 ## Use from this checkout
 
 The canonical files live in `skills/weave-cli/`. Repository discovery paths
 `.agents/skills/weave-cli` and `.claude/skills/weave-cli` are relative symlinks
-to
-that directory, so both agents load the same instructions. Launch a new agent
+to that directory, so both agents load the same instructions. Launch a new agent
 session in this checkout after pulling these files.
 
 - Codex: invoke `$weave-cli`, for example:

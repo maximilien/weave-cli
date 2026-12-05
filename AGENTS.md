@@ -48,6 +48,22 @@ Run the standard local gate before handing off changes:
 - Native OCR builds require Tesseract and Leptonica. Repository scripts derive
   compiler flags with `pkg-config`; cross-compiles use the OCR-free fallback.
 
+## Agent Skill And MCP
+
+- Canonical portable skill: `skills/weave-cli/`. Edit it there; repository
+  discovery links under `.agents/skills/` and `.claude/skills/` share those files.
+- Keep operating instructions and references inside the skill directory so the
+  release ZIP works independently of a checkout. Setup docs live in
+  `docs/AGENT_SKILL.md` and `docs/AGENT_QUICKSTART.md`.
+- Use `weave mcp serve`; weave-mcp is archived. Preserve explicit external
+  overrides when changing REPL/MCP configuration behavior.
+- Release packaging includes `weave-cli-skill.zip` and its checksum alongside
+  platform binaries. Validate ZIP layout, relative references, and discovery
+  links; smoke-test the published binary's MCP initialization and tool discovery.
+- Keep README, changelog, release notes, and agent quickstart aligned when
+  changing CLI/MCP setup or skill installation. Check native client examples
+  against official agent documentation before updating them.
+
 ## Go Dependencies And Security
 
 - Keep the Go version aligned across `go.mod` and GitHub Actions workflows.

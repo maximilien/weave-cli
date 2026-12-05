@@ -7,10 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-05
+
 ### Added
 
 - Portable weave-cli Agent Skill for CLI operations and built-in MCP setup,
   with shared Codex/Claude Code discovery links and installation guidance.
+- Downloadable skill ZIP included in release checksums, plus an end-to-end
+  CLI, skill, and MCP quickstart for coding agents.
 
 ## [0.17.0] - 2026-12-05
 
