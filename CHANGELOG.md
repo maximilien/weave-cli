@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-05
+
 ### Added
 
 - Added deterministic coverage for configuration validation and path
@@ -25,10 +27,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Raised development statement coverage to 66.08% and the Codecov project
-  ratchet to 66%; patch coverage remains 80%.
+- Raised statement coverage to 86.01% (23,700 / 27,555) and function coverage
+  to 98.54% (2,089 / 2,120). Codecov project target is capped at 100%; patch
+  coverage remains 80%.
 - Colorized the local coverage summary against the 80% target: green at or
   above target, yellow within one percentage point, and red below that range.
+
+### Fixed
+
+- Clean up REPL startup resources and port-forward signal handlers.
+- Respect registered Milvus factories during stack collection reset.
+- Preserve buffered configuration input and mock collections; avoid MCP stderr
+  shutdown deadlocks and propagate race-test failures.
+- Update Go, compression, and OpenTelemetry dependencies for security fixes.
+
+See [v0.16.0 release notes](docs/releases/RELEASE_v0.16.0.md).
 
 ## [0.15.0] - 2026-09-13
 

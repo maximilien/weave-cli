@@ -1551,10 +1551,10 @@ See [User Guide](docs/USER_GUIDE.md) for detailed development instructions.
 
 ### Test Coverage
 
-The v0.15.0 release baseline is **40.06% statement coverage**. Current
-development coverage is **75.5%** (`20,794 / 27,550`) with **96.70% function
-coverage** (`2,050 / 2,120`). The Codecov project ratchet is 72% and patch
-coverage remains 80%.
+The v0.16.0 release checkpoint is **86.01% statement coverage**
+(`23,700 / 27,555`) with **98.54% function coverage** (`2,089 / 2,120`).
+The Codecov project target is capped at 100%; patch coverage remains 80%.
+See the [release notes](docs/releases/RELEASE_v0.16.0.md).
 
 Integration lanes separately exercise CRUD, collection, semantic, BM25,
 hybrid, metadata, and end-to-end workflows against supported databases.
