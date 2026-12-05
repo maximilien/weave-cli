@@ -9,13 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Protected legacy MCP HTTP compatibility, bearer-token environment options for
+  server/client commands, and TLS certificate/key support. HTTP notifications
+  now include authentication and accept the standard 202 response.
 - REPL/executor now launch the built-in MCP server by default, forwarding config,
   environment file, and database selection. Explicit external stdio paths remain
   supported. The legacy MCP install flag now shows no-download migration guidance.
 - Initial weave-mcp server consolidation: `weave mcp serve` exposes the existing
   31-tool catalog over stdio or Streamable HTTP, with shared CLI configuration
-  and database factories. Existing MCP client commands are preserved. Legacy
-  HTTP compatibility and repository retirement remain pending.
+  and database factories. Existing MCP client commands are preserved. Consolidated
+  release validation and repository retirement remain pending.
 
 
 ## [0.16.0] - 2026-12-05

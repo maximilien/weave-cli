@@ -28,10 +28,10 @@ Example external client configuration:
 ```
 
 The HTTP listener defaults to loopback and uses MCP SDK v1.4.1 with its HTTP
-security fixes. Legacy HTTP routes are not exposed by the new command yet.
-Existing tool names and handler behavior
-are carried forward; this step does not claim HTTP authentication parity with
-all legacy launch options. Do not expose it publicly without access controls.
+security fixes. The legacy JSON-RPC route `/mcp/v1/rpc` and REST tool routes are now exposed
+under the same authentication, origin, and localhost Host policy.
+Existing tool names and handler behavior are carried forward. The HTTP migration
+section below explains authentication and deployment options.
 Existing `weave mcp list/call/test` client commands are preserved.
 
 ## Remaining migration work
@@ -41,11 +41,11 @@ Existing `weave mcp list/call/test` client commands are preserved.
    and environment file paths are made absolute before forwarding to the child.
    The legacy `config update --weave-mcp` flag now displays migration guidance
    and performs no download.
-2. Migrate legacy HTTP JSON-RPC compatibility, server authentication and launch
-   options, and the old repository's binary/integration test matrix. Verify
-   clients that use the old HTTP routes separately from Streamable HTTP clients.
-3. Replace separate weave-mcp download/update/setup flows and documentation;
-   test fresh installs, source builds, and release binaries on all platforms.
+2. Completed locally: legacy JSON-RPC and REST routes, bearer authentication,
+   TLS certificate/key options, and CLI client authentication. Legacy client
+   handshake/discovery/call tests pass alongside SDK transport tests.
+3. Built-in setup and source-build smoke tests are complete. A consolidated
+   release and its platform binaries still need publication and verification.
 4. Release the consolidated server with a migration guide and compatibility
    checks for existing configurations. Consider `--mcp` as an optional alias
    only if needed; `weave mcp serve` is the canonical interface.
@@ -87,3 +87,45 @@ The full lint/build/coverage gate passed at **84.23% statement coverage**
 arguments, external overrides, and configuration behavior. A built-binary batch
 REPL smoke test passed with the override absent, and the legacy install flag
 returned built-in instructions without downloading anything.
+
+## HTTP migration
+
+```sh
+# Both modern /mcp and legacy /mcp/v1/rpc plus REST routes
+weave mcp serve --transport http --listen 127.0.0.1:8030
+
+# Token value stays in the environment, not in command-line arguments
+weave mcp serve --transport http --listen 127.0.0.1:8030 --auth-token-env MCP_AUTH_TOKEN
+weave mcp list --server http://127.0.0.1:8030 --client-token-env MCP_AUTH_TOKEN
+
+# TLS is enabled when both files are supplied
+weave mcp serve --transport http --tls-cert server.crt --tls-key server.key
+```
+
+Use `--listen host:port` instead of the old server's separate host/port flags.
+Non-loopback listeners require a token environment variable. Browser cross-origin
+requests are rejected by default; the old wildcard CORS default is intentionally
+not carried forward. Use a TLS/reverse-proxy deployment policy for remote access;
+the old automatic HTTP-to-HTTPS redirect option is not part of this command.
+
+## Archive checklist
+
+- [x] Source HEAD checked against imported snapshot; all 31 tool names match.
+- [x] Server lives here and shares current database/configuration packages.
+- [x] REPL self-launch and explicit external overrides verified.
+- [x] Legacy CLI HTTP handshake, discovery, calls, and authentication tested.
+- [x] Modern SDK stdio and HTTP transport tests pass.
+- [x] Import formatting is clean.
+- [ ] Consolidated release published with platform binaries and checksums.
+- [ ] Release/CI validation completed with overall statement coverage >=80%.
+- [ ] weave-mcp README/description/release notice points users here.
+- [ ] Archive weave-mcp only after the preceding checks; preserve its history.
+
+## HTTP and import cleanup validation
+
+The full lint/build/coverage gate passed at **84.36% statement coverage**
+(24,031 / 28,485), above the 80% floor. Import checks and the vulnerability
+scan passed. A built-binary HTTP smoke test rejected unauthenticated requests,
+accepted authenticated health checks, and completed legacy CLI discovery of
+all 31 tools. Startup fixtures clear tracing credentials so local `.env` values
+cannot trigger external telemetry during unit tests.
