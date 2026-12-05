@@ -1,0 +1,5 @@
+---
+interface:
+  display_name: "Weave CLI"
+  short_description: "Manage vector databases with Weave CLI and MCP"
+  default_prompt: "Use $weave-cli to list collections in my vector database."
