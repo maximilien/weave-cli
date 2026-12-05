@@ -1547,6 +1547,20 @@ Files:
 
 See [User Guide](docs/USER_GUIDE.md) for detailed development instructions.
 
+## MCP server consolidation (initial migration)
+
+The same `weave` binary can now serve MCP tools:
+
+```bash
+weave --config config.yaml mcp serve
+weave --config config.yaml mcp serve --transport http --listen 127.0.0.1:8030
+```
+
+The default is stdio; HTTP exposes Streamable HTTP at `/mcp`. Existing MCP client
+commands remain available. See the [migration status and client configuration](docs/MCP_CONSOLIDATION.md).
+REPL self-launch and legacy installer/HTTP compatibility migration are still pending;
+the old weave-mcp repository is not yet retired.
+
 ## Testing & Quality
 
 ### Test Coverage

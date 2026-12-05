@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Initial weave-mcp server consolidation: `weave mcp serve` exposes the existing
+  31-tool catalog over stdio or Streamable HTTP, with shared CLI configuration
+  and database factories. Existing MCP client commands are preserved. REPL
+  self-launch and legacy distribution/HTTP migration remain pending.
+
+
 ## [0.16.0] - 2026-12-05
 
 ### Added
