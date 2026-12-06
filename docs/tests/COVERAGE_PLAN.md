@@ -1423,3 +1423,19 @@ Dependency validation always runs `go mod verify`, regardless of whether
 network-backed review is outside the local gate. Never invoke
 `go-mod-outdated` without piped JSON: it waits for terminal input, while an
 empty noninteractive input can misleadingly appear successful.
+
+## Post-consolidation 85% checkpoint — 2026-12-06
+
+- Full local lint/build/coverage gate passed at **85.42% statement coverage**
+  (24,331 / 28,485), up from 84.36% (24,031 / 28,485). The production statement
+  count is unchanged; 300 additional statements are exercised.
+- Functions exercised: **98.07%** (2,136 / 2,178). Go does not report branch
+  coverage.
+- MCP server package coverage rose from **37.44% to 71.69%** (628 / 876).
+  Tests assert database-boundary inputs, embedding metadata, pagination,
+  document updates, complete batch validation before writes, backend failures,
+  authenticated REST errors, health/degraded status, and metrics discovery.
+- Fixtures use in-memory clients and HTTP recorders, with no external services
+  or inherited credentials. Focused race tests and the standard local gate pass.
+- Codecov's project target is already capped at 100%; retain that cap and the
+  80% patch target. No production exclusions or coverage denominator changes.

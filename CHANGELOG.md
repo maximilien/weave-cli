@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Raised local statement coverage to 85.42% (24,331 / 28,485), with isolated
+  MCP collection/document contracts, validation and backend failures, detailed
+  health checks, metrics discovery, and legacy HTTP error responses.
+
 ## [0.18.0] - 2026-12-05
 
 ### Added

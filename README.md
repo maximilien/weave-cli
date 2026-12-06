@@ -1585,8 +1585,9 @@ The skill guides CLI/MCP usage; connect the MCP server separately to expose tool
 
 ### Test Coverage
 
-The current local baseline is **84.36% statement coverage** after MCP
-consolidation, above the required 80% floor. Linux release CI measured **84.03%**.
+The current local baseline is **85.42% statement coverage**
+(`24,331 / 28,485`) after additional MCP contract tests, above the 85% checkpoint
+and the required 80% floor. The v0.18.0 Linux release CI measured **84.02%**.
 The earlier v0.16.0 release checkpoint was **86.01% statement coverage**
 (`23,700 / 27,555`) with **98.54% function coverage** (`2,089 / 2,120`).
 The Codecov project target is capped at 100%; patch coverage remains 80%.
