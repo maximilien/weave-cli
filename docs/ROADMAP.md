@@ -8,9 +8,15 @@ and the 85% coverage checkpoint are complete. See the
 [changelog](../CHANGELOG.md), [agent quickstart](AGENT_QUICKSTART.md), and
 [archived plans](archive/planning-completed/2026-12/).
 
+## Three-week target
+
+Use the [December 7–27 delivery plan](PLAN.md), with December 28–31 reserved
+for release verification and carryover decisions. Correctness and ingestion
+come first; the larger production workstreams are stretch scope.
+
 ## Recommended next work
 
-These are priorities from the repository review, not scheduled commitments.
+These priorities are sequenced in the delivery plan; dates remain targets.
 
 1. **Resolve concrete correctness gaps.** Reproduce the demo backup validation
    failure in [#59](https://github.com/maximilien/weave-cli/issues/59). Verify the

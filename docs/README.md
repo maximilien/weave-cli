@@ -8,7 +8,8 @@ Complete documentation for the Weave CLI vector database management tool.
 
 - **[User Guide](USER_GUIDE.md)** - Complete feature documentation and usage guide
 - **[Architecture](ARCHITECTURE.md)** - System design, agent layer, orchestration
-- **[Roadmap](ROADMAP.md)** - Version history, upcoming features, and release plan
+- **[Roadmap](ROADMAP.md)** - Verified remaining work and production scope
+- **[Three-Week Plan](PLAN.md)** - December 7–27 targets and year-end release buffer
 - **[VDB Support Matrix](VDB_SUPPORT_MATRIX.md)** - Quick reference feature comparison
 - **[VDB Support](VDB_SUPPORT.md)** - Detailed database comparison and analysis
 
