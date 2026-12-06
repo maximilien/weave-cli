@@ -10,12 +10,15 @@ The Weave MCP server exposes two AI tools for schema and chunking analysis:
 
 These tools enable AI-assisted configuration through the MCP interface, making them accessible from REPL mode and other MCP clients.
 
+See the [agent quickstart](../AGENT_QUICKSTART.md) for client registration,
+authentication, and the portable skill.
+
 ## Starting the MCP Server
 
 ```bash
 # Start MCP HTTP server on port 8030
-cd /path/to/weave-mcp
-./bin/weave-mcp -port 8030
+weave --config /absolute/path/to/config.yaml mcp serve \
+  --transport http --listen 127.0.0.1:8030
 
 # Check server health
 curl http://localhost:8030/health

@@ -1,97 +1,70 @@
-# Weave CLI Roadmap
+# Weave CLI roadmap
 
-**Last updated**: 2026-10-20
+Updated 2026-12-06. Latest release: **v0.18.0**. Main now has **85.42% local**
+and **85.09% Linux CI** statement coverage; that checkpoint is not yet released.
 
-**Current release**: v0.15.0
+MCP consolidation, retirement of weave-mcp, portable agent skill distribution,
+and the 85% coverage checkpoint are complete. See the
+[changelog](../CHANGELOG.md), [agent quickstart](AGENT_QUICKSTART.md), and
+[archived plans](archive/planning-completed/2026-12/).
 
-**Current quality result**: 75.5%, toward the long-term 80% target
+## Recommended next work
 
-This roadmap tracks active release milestones. Historical plans and completed
-project notes live under [`archive/`](archive/); the detailed test campaign is
-tracked in [`tests/COVERAGE_PLAN.md`](tests/COVERAGE_PLAN.md).
+These are priorities from the repository review, not scheduled commitments.
 
-## v0.13.0 — Security and Quality
+1. **Resolve concrete correctness gaps.** Reproduce the demo backup validation
+   failure in [#59](https://github.com/maximilien/weave-cli/issues/59). Verify the
+   multi-agent RAG input/completion problem carried by the previous plan against
+   a local completion fixture; mock chain tests alone do not close that report.
+2. **Finish ingestion resilience and visibility.** Batch ingestion, retries,
+   processed-file tracking, and stack checkpoints already exist. Audit the
+   remaining acceptance criteria in
+   [#38](https://github.com/maximilien/weave-cli/issues/38) and
+   [#64](https://github.com/maximilien/weave-cli/issues/64), then implement only
+   missing pieces. The standalone live ingestion status command remains
+   [#39](https://github.com/maximilien/weave-cli/issues/39).
+3. **Finish advertised output and schema workflows.** Benchmark JSON/YAML
+   functions currently print “not yet implemented”; schema suggestion has
+   unfinished interactive refinement/application paths. These are concrete
+   implementation gaps, not coverage targets.
+4. **Validate product-level completeness before v1.0.** Reconcile the remaining
+   help/alias/agent configuration requests with shipped behavior, verify image
+   ingestion and PDF compatibility matrices, and review MCP tool parity with
+   the CLI. Maintain the 80% coverage floor and add tests for changed behavior.
 
-**Status**: Released 2026-09-08
+## Larger, optional production work
 
-- Upgrade the supported toolchain and CI matrix to Go 1.26.6.
-- Refresh direct dependencies and migrate Weaviate to client v5 and
-  OpenSearch signing to AWS SDK v2.
-- Clear all reachable `govulncheck` findings.
-- Add first-class `./test.sh --coverage` reporting and Codecov integration.
-- Raise unit-test statement coverage from 16.13% to 25.28%.
-- Add deterministic coverage for executor, REPL, evaluation commands, MCP,
-  stack state, and Weaviate protocol boundaries.
-- Improve Opik query tracing, dataset upload, and experiment synchronization.
+| Workstream | Existing foundation | Still tracked |
+| --- | --- | --- |
+| Cloud stack runtimes | EKS/GKE configuration types | End-to-end deployment support: [#60](https://github.com/maximilien/weave-cli/issues/60), [#61](https://github.com/maximilien/weave-cli/issues/61) |
+| Stack TLS and secrets | MCP supports supplied TLS cert/key and bearer tokens | cert-manager, renewal, ingress, cloud secrets: [#62](https://github.com/maximilien/weave-cli/issues/62), Phase 2 plans |
+| Production observability | Metrics endpoints and health infrastructure | Complete Grafana dashboards, alerting, and live backend wiring: [#63](https://github.com/maximilien/weave-cli/issues/63) |
+| Production data protection | CLI backup/restore, remote storage, stack backup code | Scheduling, cloud scope, point-in-time recovery and validation: [#65](https://github.com/maximilien/weave-cli/issues/65), [#59](https://github.com/maximilien/weave-cli/issues/59) |
 
-See [`releases/RELEASE_v0.13.0.md`](releases/RELEASE_v0.13.0.md) for release
-details.
+These broader issues are partly implemented. Their titles are not evidence that
+nothing exists, and existing primitives are not evidence that their full scope
+is complete. Retain them until the remaining acceptance criteria are verified.
 
-## v0.14.0 — 30% Coverage
+## Open issue review
 
-**Status**: Released 2026-09-10
+There are **16 open issues and no open PRs** as of this review. In addition to
+the linked items, testing requests [#8](https://github.com/maximilien/weave-cli/issues/8)
+and [#21](https://github.com/maximilien/weave-cli/issues/21), v1.0 audit
+[#16](https://github.com/maximilien/weave-cli/issues/16), documentation/media
+[#15](https://github.com/maximilien/weave-cli/issues/15), agent configuration
+[#14](https://github.com/maximilien/weave-cli/issues/14), help tips
+[#12](https://github.com/maximilien/weave-cli/issues/12), and aliases/help
+[#11](https://github.com/maximilien/weave-cli/issues/11) need acceptance review.
+No issue was closed solely because it was old or a related feature shipped.
 
-- Raised unit-test statement coverage from 25.28% to 30.18%.
-- Raised `cmd/agents`, `cmd/embeddings`, `cmd/mcp`, and `cmd/vdb` from zero to
-  meaningful deterministic coverage.
-- Raised Weaviate adapter coverage from 16.7% to 44.7% through document and
-  query protocol tests.
-- Raised the Codecov project ratchet to 30%; patch coverage remains 80%.
+For concrete code markers, review `src/cmd/eval/benchmark.go`,
+`src/cmd/schema/suggest.go`, `src/cmd/serve/serve.go`, and adapter TODOs in
+OpenSearch, Redis, and Pinecone. Some markers may be stale: inspect behavior
+before treating each as a new feature request.
 
-See [`releases/RELEASE_v0.14.0.md`](releases/RELEASE_v0.14.0.md) for release
-details.
+## Delivery gates
 
-## v0.15.0 — 40% Coverage
-
-**Status**: Released 2026-09-13
-
-**Result**: 40.06% (`11,028 / 27,531`) after Day 10
-
-- Deepen core orchestration coverage in `pkg/agents`, `pkg/config`,
-  `pkg/pipeline`, and `pkg/stack`.
-- Exercise cancellation, retries, pagination, and partial-failure behavior
-  across service boundaries.
-- Raise supported database adapters toward a consistent package-level floor.
-- Reach 40%, run the release gate, and prepare v0.15.0 from the green SHA.
-
-See [`releases/RELEASE_v0.15.0.md`](releases/RELEASE_v0.15.0.md) for release
-details.
-
-## Post-v0.15 Coverage Campaign
-
-**Current result**: 75.5% (`20,794 / 27,550`) on 2026-10-20
-
-- Preserve the 72% project ratchet and 80% patch target.
-- Advance the project ratchet one percentage point per daily checkpoint;
-  73% is the next ratchet step.
-- Continue deepening command and core-package boundaries toward 80%.
-- Preserve the completed 50% package floor across every supported vector
-  database adapter.
-
-## v1.0.0 — Production Stability
-
-The long-term quality target remains 80% statement coverage without excluding
-meaningful production code. A v1.0 release also requires:
-
-- Stable CLI and configuration contracts.
-- Green cross-platform builds and integration lanes.
-- No reachable known vulnerabilities.
-- Current installation, migration, and troubleshooting documentation.
-- Release artifacts and checksums for every supported platform.
-
-## Release History
-
-- **v0.15.0** — 40% coverage milestone, adapter protocols, pipeline
-  processing, and agent orchestration coverage.
-- **v0.14.0** — 30% coverage milestone, command boundaries, and Weaviate
-  protocol coverage.
-- **v0.13.0** — Go 1.26.6, dependency security updates, coverage reporting,
-  and the 25% quality milestone.
-- **v0.12.3** — Published patch before the quality campaign.
-- **v0.12.x** — Remote storage, diagnostics, performance, and reliability.
-- **v0.11.x** — Backup and restore, including cross-database portability.
-- **v0.9.x** — Agents, evaluation, observability, and OSS embeddings.
-- **v0.8.x and earlier** — Multi-database adapter foundation.
-
-For complete historical details, see [`CHANGELOG.md`](../CHANGELOG.md) and
-[`releases/`](releases/).
+Use [AGENTS.md](../AGENTS.md) for local validation and dependency policy,
+[coverage guidance](tests/COVERAGE_PLAN.md) for measurements, and the
+[release checklist](releases/RELEASE_CHECKLIST.md) when preparing a release.
+Do not equate aggregate coverage with complete integration validation.

@@ -13,7 +13,8 @@ change.
   coherent piece, commit it, then make one consolidated push only after the
   complete local gate passes.
 - Prefer canonical documentation under `docs/` over duplicating long guidance
-  here.
+  here. Keep remaining work in `docs/ROADMAP.md`; archive completed or superseded
+  plans with their history, carrying unresolved scope forward explicitly.
 - Record reusable diagnostics and workflow changes, not one-off incident notes.
 - Shared team handoffs and recaps live at `~/Desktop/Maximilien AI LLC/docs/`:
   use `handoffs/` for handoffs and `recaps/` for weekly recaps.

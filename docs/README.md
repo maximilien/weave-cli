@@ -12,6 +12,12 @@ Complete documentation for the Weave CLI vector database management tool.
 - **[VDB Support Matrix](VDB_SUPPORT_MATRIX.md)** - Quick reference feature comparison
 - **[VDB Support](VDB_SUPPORT.md)** - Detailed database comparison and analysis
 
+### Agents and MCP
+
+- **[CLI, Skill, and MCP Quickstart](AGENT_QUICKSTART.md)** - Agent setup and usage
+- **[Agent Skill Installation](AGENT_SKILL.md)** - Portable ZIP and discovery paths
+- **[MCP Migration](MCP_CONSOLIDATION.md)** - Built-in server and archived weave-mcp
+
 ### Guides
 
 User guides for specific features and workflows:

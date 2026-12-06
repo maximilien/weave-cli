@@ -1,128 +1,26 @@
-# Release v0.2.7 Checklist
+# Release checklist
 
-## ✅ Pre-Release Checklist
+This is the reusable checklist for current releases. The completed v0.2.7
+checklist is [archived](../archive/planning-completed/2026-12/RELEASE_CHECKLIST_v0.2.7.md).
 
-### Code Quality
+1. Inspect the worktree and preserve unrelated changes. Review the changelog,
+   compatibility changes, versioned release notes, README, and usage guides.
+2. Run `./lint.sh`, `./build.sh`, and `./test.sh --coverage`; retain at least
+   80% statement coverage. Validate dependencies and vulnerability findings
+   according to [AGENTS.md](../../AGENTS.md).
+3. Validate skill format, portable references, and both discovery links. Test
+   the ZIP packaging step used by `.github/workflows/release.yml`.
+4. Commit coherent changes, push after the local gate, and confirm Build,
+   Test, Lint, and Security on the release commit. Tag the intended green SHA.
+5. Monitor the Release workflow. Verify five platform binaries plus
+   `weave-cli-skill.zip` and `checksums.txt` were published.
+6. Download assets and verify checksums. Extract and validate the skill; compare
+   it with tagged source. Smoke-test the native published binary's version,
+   MCP initialization, tool discovery/invocation, and authenticated HTTP.
+7. Publish clear release notes with version-pinned setup/migration links.
+   Record actual platform validation; checksum checks do not mean every binary
+   was executed locally. Verify release visibility and final repository state.
 
-- [x] All tests passing (27+ test scenarios)
-- [x] Code reviewed and cleaned up
-- [x] Debug logging removed
-- [x] Error handling comprehensive
-- [x] Fallback system robust
-
-### Documentation
-
-- [x] README.md updated with v0.2.7 features
-- [x] CHANGELOG.md comprehensive release notes
-- [x] WEAVIATE_INTEGRATION_STATUS.md detailed findings
-- [x] SESSION_SUMMARY.md development recap
-- [x] RELEASE_v0.2.7.md release summary
-- [x] Examples and usage instructions complete
-
-### Features
-
-- [x] --search-metadata flag implemented
-- [x] --bm25 flag implemented
-- [x] --no-truncate flag fixed
-- [x] Smart 3-tier fallback system
-- [x] Real similarity scoring
-- [x] Comprehensive error handling
-
-### Testing
-
-- [x] Unit tests (100% pass rate)
-- [x] E2E tests (100% pass rate)
-- [x] Integration tests (100% pass rate)
-- [x] Mock client testing
-- [x] Error scenario testing
-
-## ✅ Release Checklist
-
-### Git Operations
-
-- [x] All changes committed
-- [x] Release tag created (v0.2.7)
-- [x] Commit history clean
-- [x] Documentation complete
-
-### Version Updates
-
-- [x] README.md version updated
-- [x] CHANGELOG.md version added
-- [x] Release notes comprehensive
-- [x] Known limitations documented
-
-### Quality Assurance
-
-- [x] Build successful
-- [x] All functionality working
-- [x] Error handling tested
-- [x] Fallback system verified
-- [x] Documentation accurate
-
-## 📋 Post-Release Checklist
-
-### Immediate Actions
-
-- [ ] Push commits to remote repository
-- [ ] Push release tag to remote repository
-- [ ] Create GitHub release with notes
-- [ ] Update any CI/CD pipelines
-- [ ] Notify stakeholders of release
-
-### Monitoring
-
-- [ ] Monitor user feedback
-- [ ] Track usage patterns
-- [ ] Collect error reports
-- [ ] Monitor Weaviate integration issues
-
-### Documentation
-
-- [ ] Update any external documentation
-- [ ] Notify users of new features
-- [ ] Provide migration guidance if needed
-- [ ] Update support documentation
-
-## 🎯 Release Summary
-
-**Version**: v0.2.7
-**Status**: ✅ Ready for Release
-**Type**: Point Release with Major Features
-
-### Key Features
-
-- 🔍 Semantic search with metadata support
-- 🔤 BM25 keyword search override
-- 🎯 Smart 3-tier fallback system
-- 📊 Real similarity scoring
-- 🧪 Comprehensive testing (27+ scenarios)
-- 🎨 Enhanced display and formatting
-
-### Known Limitations
-
-- Some Weaviate instances may not support advanced features
-- Fallback to simple text search works but may have accuracy issues
-- Use `--vector-db-type mock` for full functionality testing
-
-### Documentation
-
-- Complete README with examples and limitations
-- Comprehensive CHANGELOG with all features
-- Detailed integration status and findings
-- Release summary and checklist
-
-## 🚀 Ready for Deployment
-
-### Release Approval
-
-✅ APPROVED FOR RELEASE
-
-All checklist items completed. Release is ready for immediate deployment with
-comprehensive documentation of capabilities and limitations.
-
----
-
-**Release Manager**: AI Assistant
-**Status**: ✅ Ready
-**Next Action**: Push to remote repository
+Release binaries omit native OCR and Chroma; document source-build requirements.
+Do not infer that passing unit coverage replaces credentialed integration or
+cloud deployment validation.

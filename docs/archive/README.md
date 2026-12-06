@@ -1,6 +1,8 @@
 # Archived Documentation
 
-This directory contains completed planning documents and status files that have been implemented and released.
+This directory preserves completed work and superseded planning/status snapshots.
+Historical checkboxes are not proof of current behavior; active scope belongs
+in the current roadmap.
 
 ## December 2026 cleanup
 
