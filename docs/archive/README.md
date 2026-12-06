@@ -2,6 +2,14 @@
 
 This directory contains completed planning documents and status files that have been implemented and released.
 
+## December 2026 cleanup
+
+[Completed and superseded plans](planning-completed/2026-12/) include the
+coverage campaign, prior roadmap/development plan, shipped backup design,
+completed production audit, old release checklist, and standalone MCP gap plan.
+Historical checkboxes and dates are preserved; unfinished scope carried forward
+in the [current roadmap](../ROADMAP.md) must not be treated as completed.
+
 ## Archived Files
 
 ### Multi-Modal RAG Support (v0.9.4)
