@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- RAG chains preserve original retrieval evidence while passing previous answers
+  to later agents, execute every configured completion, and propagate cancellation.
+- Weaviate backup exports fetch full payloads and preserve explicit vectors on
+  restore. Incomplete exports and invalid restores are rejected before writes.
+- Backup compression flags now match their documented meaning; gzip is detected
+  by content and corrupt/truncated trailers or appended data are rejected.
+
 ### Changed
 
 - Raised local statement coverage to 85.42% (24,331 / 28,485), with isolated

@@ -1226,3 +1226,22 @@ No hard limit. Tested up to 301 documents, designed for 2,636+. Batch processing
 
 **Last Updated**: March 10, 2026
 **Weave CLI Version**: v0.11.3
+
+## Integrity and Weaviate export behavior
+
+Current main validates decoded backups before restore mutations, including
+`--overwrite`. Weaviate backup export fetches full objects rather than lightweight
+listing previews, and restore sends stored embeddings explicitly. This adds one
+object read per exported document. Missing vectors cause export to fail rather
+than produce a backup that cannot pass validation.
+
+Compression is enabled by default; use `--compress=false` or `--no-compress` to
+disable it, and do not combine the two options. Use the actual output path printed
+by create because compressed paths can gain `.gz`. Readers detect gzip by content
+and verify the full stream/trailer. Corrupt or structurally invalid backups are
+rejected before a target collection can be overwritten.
+
+These changes are not yet in v0.18.0. Validation here covers standard single-vector
+Weaviate protocol fixtures; custom schemas, named vectors, other backends, and
+live cloud incidents require separate end-to-end verification. See the
+[Week 1 audit](../planning/WEEK1_CORRECTNESS_AUDIT.md).

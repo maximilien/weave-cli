@@ -12,14 +12,21 @@ estimates remain unassigned; revise scope after the first week's findings.
 
 ## Week 1 — December 7–13: correctness and scope
 
+December 7 evidence: [correctness fixes and ingestion audit](planning/WEEK1_CORRECTNESS_AUDIT.md).
+Local backup payload/vector/compression/integrity defects are fixed. The
+original #59 cloud incident remains open pending a representative artifact or
+demo run.
+RAG handoff/cancellation is verified through actual local completion requests.
+The ingestion matrix identifies safety and reporting gaps for the next slices.
+
 - [ ] Reproduce the demo-created backup validation failure
   ([#59](https://github.com/maximilien/weave-cli/issues/59)); fix it or document
   the exact remaining failure with a minimal fixture. Verify create, validate,
   restore, and post-restore counts/content. Include corrupt-backup rejection.
-- [ ] Reproduce the reported multi-agent RAG input/completion problem using
+- [x] Reproduce the reported multi-agent RAG input/completion problem using
   local completion fixtures. Verify that later agents receive compatible input
   and actually execute; cover failure propagation and cancellation.
-- [ ] Audit implemented ingestion behavior against
+- [x] Audit implemented ingestion behavior against
   [#38](https://github.com/maximilien/weave-cli/issues/38) and
   [#64](https://github.com/maximilien/weave-cli/issues/64). Record which resume,
   checkpoint, retry, deduplication, validation, and reporting requirements

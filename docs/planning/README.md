@@ -4,6 +4,11 @@ Updated 2026-12-06. Use the [roadmap](../ROADMAP.md) for current priorities.
 MCP consolidation and skill delivery shipped in v0.17.0/v0.18.0; main's coverage
 checkpoint is 85.42% locally and 85.09% in Linux CI.
 
+## Current evidence
+
+- [Week 1 correctness and ingestion audit](WEEK1_CORRECTNESS_AUDIT.md): confirmed
+  backup/RAG fixes, verification limits, and prioritized ingestion gaps.
+
 ## Still open or requiring validation
 
 - [Phase 2 checklist](PHASE_2_ITEMS.md) and

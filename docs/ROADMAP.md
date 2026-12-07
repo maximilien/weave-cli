@@ -1,7 +1,8 @@
 # Weave CLI roadmap
 
-Updated 2026-12-06. Latest release: **v0.18.0**. Main now has **85.42% local**
-and **85.09% Linux CI** statement coverage; that checkpoint is not yet released.
+Updated 2026-12-06. Latest release: **v0.18.0**. The December 7 local gate measured
+**85.45% statement coverage**; the preceding CI checkpoint was **85.09%** on
+Linux. Correctness changes since v0.18.0 are not yet released.
 
 MCP consolidation, retirement of weave-mcp, portable agent skill distribution,
 and the 85% coverage checkpoint are complete. See the
@@ -20,8 +21,9 @@ These priorities are sequenced in the delivery plan; dates remain targets.
 
 1. **Resolve concrete correctness gaps.** Reproduce the demo backup validation
    failure in [#59](https://github.com/maximilien/weave-cli/issues/59). Verify the
-   multi-agent RAG input/completion problem carried by the previous plan against
-   a local completion fixture; mock chain tests alone do not close that report.
+   original cloud demo with a representative artifact. The RAG chain input
+   mismatch and cancellation behavior are fixed and protocol-verified on
+   December 7; see the [Week 1 audit](planning/WEEK1_CORRECTNESS_AUDIT.md).
 2. **Finish ingestion resilience and visibility.** Batch ingestion, retries,
    processed-file tracking, and stack checkpoints already exist. Audit the
    remaining acceptance criteria in

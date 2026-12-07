@@ -1,6 +1,13 @@
 # Go coverage guidance
 
-## Current checkpoint — 2026-12-06
+## Week 1 local validation — 2026-12-07
+
+Backup/RAG correctness changes passed the full local gate at **85.45% statement
+coverage** (24,394 / 28,548). See the
+[Week 1 audit](../planning/WEEK1_CORRECTNESS_AUDIT.md) for behavior, test evidence,
+and integration limits. CI for this slice is checked after pushing.
+
+## Previous CI-verified checkpoint — 2026-12-06
 
 - Local statement coverage: **85.42%** (24,331 / 28,485).
 - Linux CI statement coverage: **85.09%** (23,888 / 28,073).

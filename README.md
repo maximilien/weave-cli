@@ -1585,8 +1585,8 @@ The skill guides CLI/MCP usage; connect the MCP server separately to expose tool
 
 ### Test Coverage
 
-The current local baseline is **85.42% statement coverage**
-(`24,331 / 28,485`) after additional MCP contract tests, above the 85% checkpoint
+The current local baseline is **85.45% statement coverage**
+(`24,394 / 28,548`) after backup/RAG correctness work, above the 85% checkpoint
 and the required 80% floor. The v0.18.0 Linux release CI measured **84.02%**.
 The earlier v0.16.0 release checkpoint was **86.01% statement coverage**
 (`23,700 / 27,555`) with **98.54% function coverage** (`2,089 / 2,120`).
