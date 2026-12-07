@@ -22,8 +22,9 @@ type RAGAgent struct {
 
 // RAGInput is input for RAG agent
 type RAGInput struct {
-	Query   string                  `json:"query"`
-	Results []*vectordb.QueryResult `json:"results"`
+	PreviousAnswer string                  `json:"previous_answer,omitempty"`
+	Query          string                  `json:"query"`
+	Results        []*vectordb.QueryResult `json:"results"`
 }
 
 // RAGOutput is output from RAG agent
@@ -80,10 +81,23 @@ func (a *RAGAgent) Name() string {
 	return a.config.Name
 }
 
+// ChainInput preserves retrieval evidence and the question for subsequent RAG
+// agents without mutating the caller's input or replacing evidence with prose.
+func (a *RAGAgent) ChainInput(originalInput, previousOutput interface{}) interface{} {
+	original, ok := originalInput.(*RAGInput)
+	previous, outputOK := previousOutput.(*RAGOutput)
+	if !ok || original == nil || !outputOK || previous == nil {
+		return previousOutput
+	}
+	next := *original
+	next.PreviousAnswer = previous.Answer
+	return &next
+}
+
 // Execute processes the RAG request
 func (a *RAGAgent) Execute(ctx context.Context, input interface{}) (interface{}, error) {
 	ragInput, ok := input.(*RAGInput)
-	if !ok {
+	if !ok || ragInput == nil {
 		return nil, fmt.Errorf("invalid input type for RAGAgent, expected *RAGInput")
 	}
 
@@ -94,7 +108,7 @@ func (a *RAGAgent) Execute(ctx context.Context, input interface{}) (interface{},
 	}
 
 	// Generate response using LLM
-	answer, err := a.generateResponse(ctx, queryContext)
+	answer, err := a.generateResponse(ctx, queryContext, ragInput.PreviousAnswer)
 	if err != nil {
 		return nil, fmt.Errorf("failed to generate response: %w", err)
 	}
@@ -106,7 +120,7 @@ func (a *RAGAgent) Execute(ctx context.Context, input interface{}) (interface{},
 }
 
 // generateResponse generates the RAG response using the LLM
-func (a *RAGAgent) generateResponse(ctx context.Context, queryContext *QueryContext) (string, error) {
+func (a *RAGAgent) generateResponse(ctx context.Context, queryContext *QueryContext, previousAnswer string) (string, error) {
 	// Build the prompt
 	var prompt string
 	if a.config.UserPromptTemplate != "" {
@@ -115,6 +129,10 @@ func (a *RAGAgent) generateResponse(ctx context.Context, queryContext *QueryCont
 	} else {
 		// Use default formatting with citations
 		prompt = a.contextBuilder.FormatContextForPromptWithCitations(queryContext)
+	}
+
+	if previousAnswer != "" {
+		prompt += fmt.Sprintf("\n\nPrevious agent answer (context only; verify against the retrieved sources):\n%s", previousAnswer)
 	}
 
 	// Add assistant hint if configured

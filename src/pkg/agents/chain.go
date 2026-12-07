@@ -15,6 +15,12 @@ type AgentChain struct {
 	config *ChainConfig
 }
 
+// ChainInputAdapter lets a typed agent retain the original request while
+// consuming the previous agent's output. Other agents keep direct output passing.
+type ChainInputAdapter interface {
+	ChainInput(originalInput, previousOutput interface{}) interface{}
+}
+
 // ChainConfig configures chain execution behavior
 type ChainConfig struct {
 	// StopOnSuccess stops execution when an agent produces a valid response
@@ -80,6 +86,9 @@ func (ac *AgentChain) Execute(ctx context.Context, input interface{}) (*ChainRes
 	var currentInput interface{} = input
 
 	for i, agent := range ac.agents {
+		if err := ctx.Err(); err != nil {
+			return response, err
+		}
 		agentStart := time.Now()
 
 		// Execute agent
@@ -95,6 +104,11 @@ func (ac *AgentChain) Execute(ctx context.Context, input interface{}) (*ChainRes
 		}
 		response.AllOutputs = append(response.AllOutputs, agentOutput)
 		response.AgentsExecuted++
+
+		// Cancellation must not be hidden by a previous successful response.
+		if err := ctx.Err(); err != nil {
+			return response, err
+		}
 
 		// Handle errors
 		if err != nil {
@@ -117,6 +131,9 @@ func (ac *AgentChain) Execute(ctx context.Context, input interface{}) (*ChainRes
 		// Pass output to next agent if configured
 		if ac.config.PassContext && i < len(ac.agents)-1 {
 			currentInput = output
+			if adapter, ok := ac.agents[i+1].(ChainInputAdapter); ok {
+				currentInput = adapter.ChainInput(input, output)
+			}
 		}
 	}
 
