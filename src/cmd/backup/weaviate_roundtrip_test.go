@@ -17,10 +17,14 @@ import (
 )
 
 func TestWeaviateBackupCreateValidateRestorePreservesData(t *testing.T) {
-	for _, mode := range []string{"plain", "gzip", "missing vector"} {
+	for _, mode := range []string{"plain", "gzip", "missing vector", "empty content"} {
 		compressed := mode == "gzip"
 		t.Run(mode, func(t *testing.T) {
 			root := setupMockBackupConfig(t)
+			expectedContent := "full content beyond listing preview"
+			if mode == "empty content" {
+				expectedContent = ""
+			}
 			const id = "00000000-0000-0000-0000-000000000001"
 			var mu sync.Mutex
 			var restored map[string]interface{}
@@ -46,7 +50,7 @@ func TestWeaviateBackupCreateValidateRestorePreservesData(t *testing.T) {
 					if r.URL.Query().Get("include") == "vector" && mode != "missing vector" {
 						vector = []float64{.1, .2, .3}
 					}
-					json.NewEncoder(w).Encode(map[string]interface{}{"id": id, "class": "OpikDemo", "vector": vector, "properties": map[string]interface{}{"text": "original text", "content": "full content beyond listing preview", "image_data": "aW1hZ2U=", "metadata": `{"source":"fixture"}`}})
+					json.NewEncoder(w).Encode(map[string]interface{}{"id": id, "class": "OpikDemo", "vector": vector, "properties": map[string]interface{}{"text": "original text", "content": expectedContent, "image_data": "aW1hZ2U=", "metadata": `{"source":"fixture"}`}})
 				case r.Method == http.MethodPost && r.URL.Path == "/v1/schema":
 					w.WriteHeader(http.StatusOK)
 					fmt.Fprint(w, `{"class":"RestoredDocs"}`)
@@ -85,7 +89,7 @@ func TestWeaviateBackupCreateValidateRestorePreservesData(t *testing.T) {
 			data, err := backuppkg.ReadBackup(createOpts.OutputFile)
 			require.NoError(t, err)
 			require.Len(t, data.Documents, 1)
-			require.Equal(t, "full content beyond listing preview", data.Documents[0].Content)
+			require.Equal(t, expectedContent, data.Documents[0].Content)
 			require.Equal(t, "original text", data.Documents[0].Text)
 			require.Equal(t, "aW1hZ2U=", data.Documents[0].ImageData)
 			require.Equal(t, []float64{.1, .2, .3}, data.Documents[0].Embedding)
@@ -100,7 +104,7 @@ func TestWeaviateBackupCreateValidateRestorePreservesData(t *testing.T) {
 			require.Equal(t, []interface{}{.1, .2, .3}, restored["vector"])
 			properties := restored["properties"].(map[string]interface{})
 			require.Equal(t, "original text", properties["text"])
-			require.Equal(t, "full content beyond listing preview", properties["content"])
+			require.Equal(t, expectedContent, properties["content"])
 			require.Equal(t, "aW1hZ2U=", properties["image_data"])
 			var metadata map[string]interface{}
 			require.NoError(t, json.Unmarshal([]byte(properties["metadata"].(string)), &metadata))

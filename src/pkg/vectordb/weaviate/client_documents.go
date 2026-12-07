@@ -627,6 +627,11 @@ func (c *Client) listDocumentsSimple(ctx context.Context, collectionName string,
 
 // GetDocument retrieves a specific document by ID using REST API
 func (c *Client) GetDocument(ctx context.Context, collectionName, documentID string) (*Document, error) {
+	return c.getDocument(ctx, collectionName, documentID, true)
+}
+
+// getDocument optionally supplies display fallbacks; exports need stored values.
+func (c *Client) getDocument(ctx context.Context, collectionName, documentID string, displayFallback bool) (*Document, error) {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 
@@ -693,7 +698,7 @@ func (c *Client) GetDocument(ctx context.Context, collectionName, documentID str
 		case "text":
 			if str, ok := value.(string); ok {
 				doc.Text = str
-				if doc.Content == "" {
+				if displayFallback && doc.Content == "" {
 					doc.Content = str
 				}
 			}
@@ -738,7 +743,7 @@ func (c *Client) GetDocument(ctx context.Context, collectionName, documentID str
 	}
 
 	// If no content found, create a summary
-	if doc.Content == "" {
+	if displayFallback && doc.Content == "" {
 		doc.Content = fmt.Sprintf("Document ID: %s", doc.ID)
 	}
 

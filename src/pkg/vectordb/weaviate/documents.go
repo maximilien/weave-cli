@@ -148,11 +148,11 @@ func (a *Adapter) ListDocumentsForBackup(ctx context.Context, collection string,
 		return nil, err
 	}
 	for i, document := range documents {
-		full, err := a.GetDocument(ctx, collection, document.ID)
+		full, err := a.client.getDocument(ctx, collection, document.ID, false)
 		if err != nil {
 			return nil, fmt.Errorf("export document %s: %w", document.ID, err)
 		}
-		documents[i] = full
+		documents[i] = a.convertDocumentFromWeaviate(full)
 	}
 	return documents, nil
 }
