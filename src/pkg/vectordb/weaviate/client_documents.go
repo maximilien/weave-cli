@@ -632,7 +632,7 @@ func (c *Client) GetDocument(ctx context.Context, collectionName, documentID str
 
 	// Use REST API to get document by ID: GET /v1/objects/{className}/{id}
 	baseURL := strings.TrimSuffix(c.config.URL, "/")
-	url := fmt.Sprintf("%s/v1/objects/%s/%s", baseURL, collectionName, documentID)
+	url := fmt.Sprintf("%s/v1/objects/%s/%s?include=vector", baseURL, collectionName, documentID)
 
 	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
 	if err != nil {
@@ -672,6 +672,7 @@ func (c *Client) GetDocument(ctx context.Context, collectionName, documentID str
 	var result struct {
 		ID         string                 `json:"id"`
 		Class      string                 `json:"class"`
+		Vector     []float64              `json:"vector"`
 		Properties map[string]interface{} `json:"properties"`
 	}
 
@@ -681,8 +682,9 @@ func (c *Client) GetDocument(ctx context.Context, collectionName, documentID str
 
 	// Build Document from response
 	doc := Document{
-		ID:       result.ID,
-		Metadata: make(map[string]interface{}),
+		ID:        result.ID,
+		Embedding: result.Vector,
+		Metadata:  make(map[string]interface{}),
 	}
 
 	// Extract properties

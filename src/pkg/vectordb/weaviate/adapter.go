@@ -75,6 +75,7 @@ func (a *Adapter) convertDocument(doc *vectordb.Document) *Document {
 		ImageData: doc.ImageData,
 		URL:       doc.URL,
 		Metadata:  doc.Metadata,
+		Embedding: doc.Embedding,
 	}
 }
 

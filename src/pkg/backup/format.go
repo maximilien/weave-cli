@@ -4,6 +4,7 @@
 package backup
 
 import (
+	"bufio"
 	"compress/gzip"
 	"encoding/json"
 	"fmt"
@@ -78,11 +79,13 @@ func ReadBackup(inputPath string) (*BackupFormat, error) {
 	}
 	defer file.Close()
 
-	var reader io.Reader = file
+	buffered := bufio.NewReader(file)
+	var reader io.Reader = buffered
 
 	// Auto-detect gzip compression
-	if strings.HasSuffix(inputPath, CompressedExtension) {
-		gzipReader, err := gzip.NewReader(file)
+	magic, _ := buffered.Peek(2)
+	if len(magic) == 2 && magic[0] == 0x1f && magic[1] == 0x8b {
+		gzipReader, err := gzip.NewReader(buffered)
 		if err != nil {
 			return nil, fmt.Errorf("failed to create gzip reader: %w", err)
 		}
@@ -97,6 +100,14 @@ func ReadBackup(inputPath string) (*BackupFormat, error) {
 		return nil, fmt.Errorf("failed to decode backup: %w", err)
 	}
 
+	// Read through EOF to verify gzip trailers and reject extra JSON/data.
+	var trailing interface{}
+	if err := decoder.Decode(&trailing); err != io.EOF {
+		if err == nil {
+			return nil, fmt.Errorf("backup contains multiple JSON values")
+		}
+		return nil, fmt.Errorf("invalid backup trailer: %w", err)
+	}
 	return &backup, nil
 }
 
@@ -123,6 +134,42 @@ func ValidateBackup(inputPath string) (*ValidationResult, error) {
 		return result, nil
 	}
 
+	result = ValidateBackupData(backup)
+
+	// Get file size
+	fileInfo, err := os.Stat(inputPath)
+	if err == nil {
+		result.BackupSizeBytes = fileInfo.Size()
+	}
+
+	return result, nil
+}
+
+// NewBackupFormat creates a new backup format with current version and metadata
+func NewBackupFormat(collection string, vdbType string, embeddingModel string, vectorDims int) *BackupFormat {
+	versionInfo := version.Get()
+	return &BackupFormat{
+		Version: BackupVersion,
+		Metadata: BackupMetadata{
+			Collection:       collection,
+			VDBType:          vdbType,
+			EmbeddingModel:   embeddingModel,
+			VectorDimensions: vectorDims,
+			WeaveVersion:     versionInfo.Version,
+			CreatedAt:        time.Now(),
+		},
+		Documents: []BackupDocument{},
+	}
+}
+
+// ValidateBackupData checks a decoded backup before any restore mutations.
+func ValidateBackupData(backup *BackupFormat) *ValidationResult {
+	result := &ValidationResult{Valid: true, Errors: []string{}, Warnings: []string{}}
+	if backup == nil {
+		result.Valid = false
+		result.Errors = append(result.Errors, "backup is missing")
+		return result
+	}
 	// Validate version
 	if backup.Version == "" {
 		result.Warnings = append(result.Warnings, "backup version not specified")
@@ -166,28 +213,5 @@ func ValidateBackup(inputPath string) (*ValidationResult, error) {
 		}
 	}
 
-	// Get file size
-	fileInfo, err := os.Stat(inputPath)
-	if err == nil {
-		result.BackupSizeBytes = fileInfo.Size()
-	}
-
-	return result, nil
-}
-
-// NewBackupFormat creates a new backup format with current version and metadata
-func NewBackupFormat(collection string, vdbType string, embeddingModel string, vectorDims int) *BackupFormat {
-	versionInfo := version.Get()
-	return &BackupFormat{
-		Version: BackupVersion,
-		Metadata: BackupMetadata{
-			Collection:       collection,
-			VDBType:          vdbType,
-			EmbeddingModel:   embeddingModel,
-			VectorDimensions: vectorDims,
-			WeaveVersion:     versionInfo.Version,
-			CreatedAt:        time.Now(),
-		},
-		Documents: []BackupDocument{},
-	}
+	return result
 }

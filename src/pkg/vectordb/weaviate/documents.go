@@ -5,6 +5,7 @@ package weaviate
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 
 	"github.com/maximilien/weave-cli/src/pkg/vectordb"
@@ -137,4 +138,21 @@ func toString(value interface{}) string {
 	default:
 		return ""
 	}
+}
+
+// ListDocumentsForBackup retrieves full object payloads rather than the
+// intentionally abbreviated fields used for interactive listings.
+func (a *Adapter) ListDocumentsForBackup(ctx context.Context, collection string, limit, offset int) ([]*vectordb.Document, error) {
+	documents, err := a.ListDocuments(ctx, collection, limit, offset)
+	if err != nil {
+		return nil, err
+	}
+	for i, document := range documents {
+		full, err := a.GetDocument(ctx, collection, document.ID)
+		if err != nil {
+			return nil, fmt.Errorf("export document %s: %w", document.ID, err)
+		}
+		documents[i] = full
+	}
+	return documents, nil
 }

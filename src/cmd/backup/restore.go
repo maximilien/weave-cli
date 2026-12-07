@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -133,6 +134,11 @@ func runBackupRestore(cmd *cobra.Command, args []string) error {
 	backup, err := backuppkg.ReadBackup(localBackupFile)
 	if err != nil {
 		return fmt.Errorf("failed to read backup: %w", err)
+	}
+
+	validation := backuppkg.ValidateBackupData(backup)
+	if !validation.Valid {
+		return fmt.Errorf("invalid backup: %s", strings.Join(validation.Errors, "; "))
 	}
 
 	if !restoreOpts.Quiet {

@@ -719,6 +719,10 @@ func (wc *WeaveClient) CreateDocument(ctx context.Context, collectionName string
 		},
 	}
 
+	if len(document.Embedding) > 0 {
+		payload["vector"] = document.Embedding
+	}
+
 	jsonPayload, err := json.Marshal(payload)
 	if err != nil {
 		return fmt.Errorf("Weaviate: failed to marshal document payload: %w", err)

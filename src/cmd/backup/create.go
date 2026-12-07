@@ -92,7 +92,7 @@ The backup file can be used to:
 func init() {
 	CreateCmd.Flags().StringVarP(&createOpts.OutputFile, "output", "o", "", "Output backup file path (required)")
 	CreateCmd.Flags().BoolVar(&createOpts.Compress, "compress", true, "Compress backup with gzip")
-	CreateCmd.Flags().BoolVar(&createOpts.Compress, "no-compress", false, "Disable compression")
+	CreateCmd.Flags().Bool("no-compress", false, "Disable compression")
 	CreateCmd.Flags().IntVar(&createOpts.BatchSize, "batch-size", 200, "Documents per batch (default optimized for performance)")
 	CreateCmd.Flags().BoolVarP(&createOpts.Quiet, "quiet", "q", false, "Suppress progress output")
 
@@ -112,6 +112,15 @@ func init() {
 }
 
 func runBackupCreate(cmd *cobra.Command, args []string) error {
+	if cmd.Flags().Changed("compress") && cmd.Flags().Changed("no-compress") {
+		return fmt.Errorf("use only one of --compress and --no-compress")
+	}
+	if noCompress, _ := cmd.Flags().GetBool("no-compress"); noCompress {
+		createOpts.Compress = false
+	}
+	if createOpts.BatchSize <= 0 {
+		return fmt.Errorf("batch size must be positive")
+	}
 	collection := args[0]
 	createOpts.Collection = collection
 
@@ -216,10 +225,20 @@ func runBackupCreate(cmd *cobra.Command, args []string) error {
 	}
 
 	exported := 0
+	dimensionsDetected := false
+	seenIDs := make(map[string]bool)
+	// Some backends expose lightweight listings that omit large fields. Use a
+	// lossless export path when available without changing interactive listings.
+	listDocuments := vdbClient.ListDocuments
+	if exporter, ok := vdbClient.(interface {
+		ListDocumentsForBackup(context.Context, string, int, int) ([]*vectordb.Document, error)
+	}); ok {
+		listDocuments = exporter.ListDocumentsForBackup
+	}
 
 	for offset := 0; offset < totalDocs || totalDocs == 0; offset += createOpts.BatchSize {
 		// Query batch of documents
-		docs, err := vdbClient.ListDocuments(ctx, collection, createOpts.BatchSize, offset)
+		docs, err := listDocuments(ctx, collection, createOpts.BatchSize, offset)
 		if err != nil {
 			return fmt.Errorf("failed to list documents at offset %d: %w", offset, err)
 		}
@@ -230,6 +249,24 @@ func runBackupCreate(cmd *cobra.Command, args []string) error {
 
 		// Convert to backup documents
 		for _, doc := range docs {
+			if doc == nil || doc.ID == "" {
+				return fmt.Errorf("cannot back up document without an ID")
+			}
+			if seenIDs[doc.ID] {
+				return fmt.Errorf("duplicate document %s while exporting; collection may have changed", doc.ID)
+			}
+			seenIDs[doc.ID] = true
+			if len(doc.Embedding) == 0 {
+				return fmt.Errorf("document %s has no embedding; refusing an incomplete backup", doc.ID)
+			}
+			if !dimensionsDetected {
+				vectorDims = len(doc.Embedding)
+				backup.Metadata.VectorDimensions = vectorDims
+				dimensionsDetected = true
+			}
+			if len(doc.Embedding) != vectorDims {
+				return fmt.Errorf("document %s embedding dimension mismatch (expected %d, got %d)", doc.ID, vectorDims, len(doc.Embedding))
+			}
 			backupDoc := backuppkg.BackupDocument{
 				ID:             doc.ID,
 				Content:        doc.Content,
@@ -245,14 +282,6 @@ func runBackupCreate(cmd *cobra.Command, args []string) error {
 			}
 			backup.Documents = append(backup.Documents, backupDoc)
 
-			// Detect actual vector dimensions from first document with embedding
-			if exported == 0 && len(doc.Embedding) > 0 {
-				actualDims := len(doc.Embedding)
-				if actualDims != vectorDims {
-					backup.Metadata.VectorDimensions = actualDims
-					vectorDims = actualDims
-				}
-			}
 		}
 
 		exported += len(docs)
