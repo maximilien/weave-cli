@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Updated the Go toolchain and CI pins to 1.26.12 and x/net to v0.64.0
+  with required companion modules to address December security findings.
+
 - Raised local statement coverage to 85.42% (24,331 / 28,485), with isolated
   MCP collection/document contracts, validation and backend failures, detailed
   health checks, metrics discovery, and legacy HTTP error responses.
