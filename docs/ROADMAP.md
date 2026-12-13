@@ -88,7 +88,12 @@ vulnerability scan. Evidence: [Security run](https://github.com/maximilien/weave
 The December 7 coverage figure above is historical, not
 a new December 13 measurement.
 
-Today: triage Security CI, obtain a representative #59 backup/error, and select
+Security remediation is committed: Go toolchain/CI pins are 1.26.12, x/net is
+v0.64.0, and `govulncheck ./...` reports zero reachable vulnerabilities.
+Two module-level advisories remain in code not called by this project.
+Remote CI must verify the pushed remediation.
+
+Next today: obtain a representative #59 backup/error, and select
 ING-01 acceptance fixtures from the Week 1 audit. Carry the uncompleted issue
 acceptance review and production-slice selection into Week 2 explicitly.
 
