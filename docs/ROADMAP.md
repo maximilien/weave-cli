@@ -1,6 +1,6 @@
 # Weave CLI roadmap
 
-Updated 2026-12-06. Latest release: **v0.18.0**. The December 7 local gate measured
+Updated 2026-12-13. Latest release: **v0.18.0**. The December 7 local gate measured
 **85.45% statement coverage**; the preceding CI checkpoint was **85.09%** on
 Linux. Correctness changes since v0.18.0 are not yet released.
 
@@ -55,7 +55,7 @@ is complete. Retain them until the remaining acceptance criteria are verified.
 
 ## Open issue review
 
-There are **16 open issues and no open PRs** as of this review. In addition to
+There are **16 open issues and no open PRs** as verified on December 13. In addition to
 the linked items, testing requests [#8](https://github.com/maximilien/weave-cli/issues/8)
 and [#21](https://github.com/maximilien/weave-cli/issues/21), v1.0 audit
 [#16](https://github.com/maximilien/weave-cli/issues/16), documentation/media
@@ -76,3 +76,28 @@ Use [AGENTS.md](../AGENTS.md) for local validation and dependency policy,
 [coverage guidance](tests/COVERAGE_PLAN.md) for measurements, and the
 [release checklist](releases/RELEASE_CHECKLIST.md) when preparing a release.
 Do not equate aggregate coverage with complete integration validation.
+
+## December 13 audit and immediate priorities
+
+Remote main is synchronized; GitHub confirms 16 open issues and no open PRs.
+Scheduled Security runs failed December 11–13; inspect and resolve the failure
+before release work. The December 13 scan reports five reachable standard-library
+vulnerabilities, with fixes in Go 1.26.12; it also lists x/net fixes in v0.64.0.
+Align the Go toolchain and workflows, review dependency updates, and rerun the
+vulnerability scan. Evidence: [Security run](https://github.com/maximilien/weave-cli/actions/runs/49126264566).
+The December 7 coverage figure above is historical, not
+a new December 13 measurement.
+
+Today: triage Security CI, obtain a representative #59 backup/error, and select
+ING-01 acceptance fixtures from the Week 1 audit. Carry the uncompleted issue
+acceptance review and production-slice selection into Week 2 explicitly.
+
+December 14–20: implement destination/source-scoped resume (ING-01), truthful
+reporting (ING-02), atomic checkpoints (ING-03), then safe retries/cancellation
+(ING-04). Build status/watch only after persisted state is reliable. Structured
+benchmark output and schema workflows follow as capacity allows; cloud runtime
+expansion remains stretch scope. See [the delivery plan](PLAN.md).
+
+Archived this review: completed MCP consolidation evidence. The migration entry
+point retains operational HTTP guidance. Week 1, Phase 2, and runtime validation
+plans remain active because unresolved acceptance criteria are documented.

@@ -1,8 +1,8 @@
 # Planning documents
 
-Updated 2026-12-06. Use the [roadmap](../ROADMAP.md) for current priorities.
+Updated 2026-12-13. Use the [roadmap](../ROADMAP.md) for current priorities.
 MCP consolidation and skill delivery shipped in v0.17.0/v0.18.0; main's coverage
-checkpoint is 85.42% locally and 85.09% in Linux CI.
+checkpoint is 85.45% locally and 85.09% in Linux CI.
 
 ## Current evidence
 
