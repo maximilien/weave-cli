@@ -137,3 +137,17 @@ The Weaviate integration script was run from an isolated directory/environment
 without sourcing the developer's `.env`; it explicitly skipped because cloud
 credentials were not configured. No live-cloud integration success is claimed.
 CI for these new commits must be checked after the consolidated push.
+
+## December 14 follow-up: stack checkpoint identity
+
+Stack checkpoints now record a SHA-256 identity of collection, cluster/context,
+local endpoint, source root, ingestion type, model, chunk size, and sorted source
+paths/content. Resume validates this identity before filtering completed files.
+Changed inputs and legacy checkpoints without identity fail closed; use a new
+`--checkpoint-file` only after reconciling already inserted documents. Hashing
+reads all source files before resume, adding I/O proportional to source size.
+
+This does not establish idempotent writes, handle sources changing after the
+preflight hash, or protect batch `.processed` sidecars. Those remain ING-01/04
+follow-up scope. Kubernetes context names do not detect a context retargeted
+to a different cluster; stable server identity remains further work.

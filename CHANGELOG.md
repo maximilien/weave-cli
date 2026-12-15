@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Stack ingestion refuses resume checkpoints from different destinations,
+  processing settings, or source contents, including unverified legacy state.
+
 - RAG chains preserve original retrieval evidence while passing previous answers
   to later agents, execute every configured completion, and propagate cancellation.
 - Weaviate backup exports fetch full payloads and preserve explicit vectors on
