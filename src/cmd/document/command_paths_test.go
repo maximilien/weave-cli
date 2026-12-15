@@ -109,7 +109,7 @@ func TestBatchProcessingFailurePath(t *testing.T) {
 	}
 	validProgress := &BatchProgress{TotalFiles: 1, StartTime: time.Now()}
 	valid := processFileWithRetry(context.Background(), dbConfig, validPath, "Docs", 0, 100, "", false, 0, 1, validProgress, &sync.Mutex{})
-	if !valid.Success || valid.Error != "" || validProgress.SuccessFiles != 1 {
+	if !valid.Success || valid.Error != "" || validProgress.SuccessFiles != 1 || valid.TextChunks != 1 {
 		t.Fatalf("unexpected batch success status: %#v progress=%#v", valid, validProgress)
 	}
 	parallelProgress := &BatchProgress{TotalFiles: 1, StartTime: time.Now()}

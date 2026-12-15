@@ -485,3 +485,18 @@ func TestBatchSidecarIdentity(t *testing.T) {
 		t.Fatal("legacy state accepted")
 	}
 }
+
+func TestBatchPartialWritesRequireReconciliation(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "source.txt")
+	if err := os.WriteFile(file, []byte("text"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	settings := batchIdentitySettings{}
+	status := &ProcessedFileStatus{Identity: mustBatchIdentity(t, file, settings), TextChunks: 1, ChunksFailed: 1}
+	if err := saveProcessedStatus(file+".processed", status); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := filterProcessedFiles([]string{file}, settings); err == nil {
+		t.Fatal("partial writes retried")
+	}
+}

@@ -387,11 +387,32 @@ func DocumentExistsByFilename(ctx context.Context, client vectordb.VectorDBClien
 }
 
 // CreateDocument creates a document using the vectordb abstraction (works for all DB types)
-func CreateDocument(ctx context.Context, cfg *config.VectorDBConfig, collectionName, filePath string, chunkSize int, imageCollection string, skipSmallImages bool, minImageSize int, batchSize int, maxMetadataLength int, reportPath string, reportMode string, embeddingModel string, workers int, skipExisting bool) error {
+func CreateDocument(ctx context.Context, cfg *config.VectorDBConfig, collectionName, filePath string, chunkSize int, imageCollection string, skipSmallImages bool, minImageSize int, batchSize int, maxMetadataLength int, reportPath string, reportMode string, embeddingModel string, workers int, skipExisting bool, reports ...*ProcessingReport) (resultErr error) {
 	client, err := CreateVectorDBClient(cfg)
 	if err != nil {
 		PrintError(fmt.Sprintf("Failed to create client: %v", err))
 		return err
+	}
+
+	if len(reports) > 0 && reports[0] != nil {
+		report := reports[0]
+		client = &reportingDocumentClient{VectorDBClient: client, report: report}
+		defer func() {
+			failures := 0
+			for _, chunk := range report.TextChunks {
+				if !chunk.Success {
+					failures++
+				}
+			}
+			for _, image := range report.Images {
+				if !image.Success {
+					failures++
+				}
+			}
+			if failures > 0 && resultErr == nil {
+				resultErr = fmt.Errorf("%d document writes failed", failures)
+			}
+		}()
 	}
 
 	// Check if file exists

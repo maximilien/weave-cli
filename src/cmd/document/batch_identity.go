@@ -69,6 +69,9 @@ func filterProcessedFiles(files []string, settings batchIdentitySettings) ([]str
 		if status.Identity == "" || status.Identity != identity {
 			return nil, fmt.Errorf("sidecar identity mismatch or legacy state for %s; reconcile existing documents before --force-reprocess", file)
 		}
+		if !status.Success && (status.TextChunks > 0 || status.Images > 0) {
+			return nil, fmt.Errorf("partial writes recorded for %s; reconcile existing documents before --force-reprocess", file)
+		}
 		if !status.Success {
 			pending = append(pending, file)
 		}

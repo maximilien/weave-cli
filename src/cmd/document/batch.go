@@ -495,26 +495,28 @@ func processFileWithRetry(ctx context.Context, dbConfig *config.VectorDBConfig, 
 			ReportMode: "",
 		}
 
-		err := utils.CreateDocument(ctx, dbConfig, collectionName, filePath, chunkSize, imageCollection, skipSmallImages, minImageSize, batchSize, 2000, "", "", "", 1, false)
+		err := utils.CreateDocument(ctx, dbConfig, collectionName, filePath, chunkSize, imageCollection, skipSmallImages, minImageSize, batchSize, 2000, "", "", "", 1, false, tempReport)
+		status.TextChunks, status.Images, status.ChunksFailed, status.ImagesFailed = 0, 0, 0, 0
+		for _, chunk := range tempReport.TextChunks {
+			if chunk.Success {
+				status.TextChunks++
+			} else {
+				status.ChunksFailed++
+			}
+		}
+		for _, image := range tempReport.Images {
+			if image.Success {
+				status.Images++
+			} else {
+				status.ImagesFailed++
+			}
+		}
+
 		if err == nil {
 			// Success
 			status.Success = true
 			status.ProcessedAt = time.Now()
 			status.ProcessingTimeMs = time.Since(startTime).Milliseconds()
-			status.TextChunks = len(tempReport.TextChunks)
-			status.Images = len(tempReport.Images)
-
-			// Count failures
-			for _, chunk := range tempReport.TextChunks {
-				if !chunk.Success {
-					status.ChunksFailed++
-				}
-			}
-			for _, img := range tempReport.Images {
-				if !img.Success {
-					status.ImagesFailed++
-				}
-			}
 
 			// Update progress
 			updateProgress(progress, &status, mu)
@@ -531,6 +533,9 @@ func processFileWithRetry(ctx context.Context, dbConfig *config.VectorDBConfig, 
 		}
 
 		lastErr = err
+		if status.TextChunks > 0 || status.Images > 0 {
+			break
+		} // Retrying partial writes could duplicate documents.
 		if attempt < maxRetries {
 			time.Sleep(time.Duration(attempt+1) * time.Second)
 		}
