@@ -137,3 +137,75 @@ func TestInitCheckpointWithoutExistingState(t *testing.T) {
 		t.Fatal("InitCheckpoint() did not set timestamps")
 	}
 }
+
+func TestCheckpointIdentityRejectsUnsafeResume(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "source.txt")
+	if err := os.WriteFile(file, []byte("original"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	cfg := IngestConfig{CollectionName: "docs", DataPath: dir, EmbeddingModel: "model", MilvusLocalPort: 19530}
+	identity, err := CheckpointIdentity(cfg, []string{file})
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkpoint := &IngestCheckpoint{Collection: "docs", Identity: identity}
+	if err := checkpoint.ValidateIdentity("docs", identity); err != nil {
+		t.Fatal(err)
+	}
+	checkpoint.CompletedFiles = []string{file}
+	statePath := filepath.Join(t.TempDir(), "checkpoint.json")
+	if err := SaveCheckpoint(checkpoint, statePath); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := LoadCheckpoint(statePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := loaded.ValidateIdentity(cfg.CollectionName, identity); err != nil {
+		t.Fatal(err)
+	}
+	remaining, skipped, err := FilterFilesFromCheckpoint([]string{file}, loaded, "")
+	if err != nil || skipped != 1 || len(remaining) != 0 {
+		t.Fatalf("unchanged resume: %v %d %v", remaining, skipped, err)
+	}
+	for _, change := range []struct {
+		name   string
+		mutate func(*IngestConfig)
+	}{
+		{"collection", func(c *IngestConfig) { c.CollectionName = "other" }},
+		{"endpoint", func(c *IngestConfig) { c.MilvusLocalPort++ }},
+		{"model", func(c *IngestConfig) { c.EmbeddingModel = "other" }},
+		{"chunking", func(c *IngestConfig) { c.ChunkSize++ }},
+		{"cluster", func(c *IngestConfig) { c.ClusterInfo = &ClusterInfo{Context: "other"} }},
+	} {
+		t.Run(change.name, func(t *testing.T) {
+			changed := cfg
+			change.mutate(&changed)
+			id, err := CheckpointIdentity(changed, []string{file})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if checkpoint.ValidateIdentity(changed.CollectionName, id) == nil {
+				t.Fatal("unsafe resume accepted")
+			}
+		})
+	}
+	if err := os.WriteFile(file, []byte("modified"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	changed, err := CheckpointIdentity(cfg, []string{file})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if checkpoint.ValidateIdentity("docs", changed) == nil {
+		t.Fatal("changed source accepted")
+	}
+	checkpoint.Identity = ""
+	if checkpoint.ValidateIdentity("docs", identity) == nil {
+		t.Fatal("legacy state accepted")
+	}
+	if _, err := CheckpointIdentity(cfg, []string{filepath.Join(dir, "missing")}); err == nil {
+		t.Fatal("missing source accepted")
+	}
+}

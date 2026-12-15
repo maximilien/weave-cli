@@ -61,6 +61,8 @@ func TestIngestToStackValidatesInputsAndResumesBeforeCreatingCollections(t *test
 		{name: "corrupt checkpoint", wantError: "failed to load checkpoint: failed to parse checkpoint:"},
 		{name: "missing resume file", wantError: "failed to filter files: resume file not found: absent.txt"},
 		{name: "completed checkpoint"},
+		{name: "wrong destination checkpoint", wantError: "checkpoint destination"},
+		{name: "legacy checkpoint", wantError: "checkpoint destination"},
 		{name: "collection lookup failed", wantError: "failed to check collection existence: fixture lookup failed", wantChecks: 1},
 		{name: "collection creation failed", wantError: "failed to create collection: fixture creation failed", wantChecks: 1, wantCreates: 1},
 	} {
@@ -107,9 +109,20 @@ func TestIngestToStackValidatesInputsAndResumesBeforeCreatingCollections(t *test
 				}
 			case "missing resume file":
 				cfg.ResumeFrom = "absent.txt"
-			case "completed checkpoint":
+			case "completed checkpoint", "wrong destination checkpoint", "legacy checkpoint":
 				cfg.CheckpointEvery = 1
 				checkpoint := InitCheckpoint(cfg.CollectionName, []string{file}, nil)
+				identity, err := CheckpointIdentity(cfg, []string{file})
+				if err != nil {
+					t.Fatal(err)
+				}
+				checkpoint.Identity = identity
+				if tt.name == "wrong destination checkpoint" {
+					checkpoint.Collection = "other"
+				}
+				if tt.name == "legacy checkpoint" {
+					checkpoint.Identity = ""
+				}
 				checkpoint.MarkFileCompleted(file)
 				checkpoint.MarkFileFailed("previous.txt", 1, "previous failure")
 				if err := SaveCheckpoint(checkpoint, cfg.CheckpointFile); err != nil {

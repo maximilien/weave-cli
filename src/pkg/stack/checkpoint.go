@@ -4,15 +4,19 @@
 package stack
 
 import (
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
+	"sort"
 	"time"
 )
 
 // IngestCheckpoint stores ingestion progress for resumability
 type IngestCheckpoint struct {
+	Identity       string       `json:"identity,omitempty"`
 	Collection     string       `json:"collection"`
 	StartTime      time.Time    `json:"start_time"`
 	LastUpdate     time.Time    `json:"last_update"`
@@ -169,4 +173,61 @@ func removeFromSlice(slice []string, item string) []string {
 		}
 	}
 	return result
+}
+
+// CheckpointIdentity binds resume state to the destination, processing settings,
+// and source contents. Credentials are deliberately excluded.
+func CheckpointIdentity(cfg IngestConfig, files []string) (string, error) {
+	root, err := filepath.Abs(cfg.DataPath)
+	if err != nil {
+		return "", err
+	}
+	h := sha256.New()
+	settings := struct {
+		Collection, Root, Type, Model string
+		ChunkSize, Port               int
+		Cluster                       string
+	}{
+		cfg.CollectionName, root, cfg.Type, cfg.EmbeddingModel, cfg.ChunkSize, cfg.MilvusLocalPort, "",
+	}
+	if cfg.ClusterInfo != nil {
+		settings.Cluster = cfg.ClusterInfo.Context + "/" + cfg.ClusterInfo.Name
+	}
+	if err := json.NewEncoder(h).Encode(settings); err != nil {
+		return "", err
+	}
+	files = append([]string(nil), files...)
+	sort.Strings(files)
+	for _, path := range files {
+		absolute, err := filepath.Abs(path)
+		if err != nil {
+			return "", err
+		}
+		if err := json.NewEncoder(h).Encode(absolute); err != nil {
+			return "", err
+		}
+		f, err := os.Open(path)
+		if err != nil {
+			return "", fmt.Errorf("fingerprint source: %w", err)
+		}
+		content := sha256.New()
+		_, readErr := io.Copy(content, f)
+		closeErr := f.Close()
+		if readErr != nil {
+			return "", readErr
+		}
+		if closeErr != nil {
+			return "", closeErr
+		}
+		_, _ = h.Write(content.Sum(nil))
+	}
+	return fmt.Sprintf("%x", h.Sum(nil)), nil
+}
+
+// ValidateIdentity refuses unverified legacy state rather than silently skipping.
+func (c *IngestCheckpoint) ValidateIdentity(collection, identity string) error {
+	if c.Collection != collection || c.Identity == "" || c.Identity != identity {
+		return fmt.Errorf("checkpoint destination, settings, or sources differ (or legacy identity is missing); use a new --checkpoint-file and reconcile existing documents before restarting")
+	}
+	return nil
 }

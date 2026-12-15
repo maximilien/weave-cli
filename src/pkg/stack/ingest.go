@@ -187,6 +187,19 @@ func IngestToStack(cfg IngestConfig) error {
 		filePathsToProcess[i] = f.Path
 	}
 
+	identity := ""
+	if cfg.AutoRestart || cfg.ResumeFrom != "" || cfg.CheckpointEvery > 0 {
+		identity, err = CheckpointIdentity(cfg, filePathsToProcess)
+		if err != nil {
+			return fmt.Errorf("failed to identify checkpoint inputs: %w", err)
+		}
+		if checkpoint != nil {
+			if err := checkpoint.ValidateIdentity(cfg.CollectionName, identity); err != nil {
+				return err
+			}
+		}
+	}
+
 	filteredPaths, skippedCount, err := FilterFilesFromCheckpoint(filePathsToProcess, checkpoint, cfg.ResumeFrom)
 	if err != nil {
 		return fmt.Errorf("failed to filter files: %w", err)
@@ -242,6 +255,7 @@ func IngestToStack(cfg IngestConfig) error {
 			filePathsForCheckpoint[i] = f.Path
 		}
 		checkpoint = InitCheckpoint(cfg.CollectionName, filePathsForCheckpoint, nil)
+		checkpoint.Identity = identity
 	}
 
 	// Create processor
