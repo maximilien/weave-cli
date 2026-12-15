@@ -28,6 +28,7 @@ const (
 
 // ProcessedFileStatus represents the status of a processed file
 type ProcessedFileStatus struct {
+	Identity         string    `json:"identity,omitempty"`
 	FilePath         string    `json:"file_path"`
 	ProcessedAt      time.Time `json:"processed_at"`
 	Success          bool      `json:"success"`
@@ -260,7 +261,12 @@ func runBatchCreate(cmd *cobra.Command, args []string) {
 		filesToProcess = files
 		utils.PrintInfo("Force reprocess enabled - processing all files")
 	} else {
-		filesToProcess = filterProcessedFiles(files)
+		filesToProcess, err = filterProcessedFiles(files, batchIdentitySettings{dbConfig, collectionName, chunkSize, imageCollection, skipSmallImages, minImageSize})
+		if err != nil {
+			utils.PrintError(err.Error())
+			os.Exit(ExitCompleteFailure)
+			return
+		}
 		skippedCount := len(files) - len(filesToProcess)
 		if skippedCount > 0 {
 			utils.PrintInfo(fmt.Sprintf("Skipping %d already processed file(s)", skippedCount))
@@ -362,25 +368,6 @@ func scanDirectory(directory string) ([]string, error) {
 	return files, err
 }
 
-// filterProcessedFiles filters out files that have already been processed
-func filterProcessedFiles(files []string) []string {
-	var unprocessed []string
-	for _, file := range files {
-		processedFile := file + ".processed"
-		if _, err := os.Stat(processedFile); os.IsNotExist(err) {
-			unprocessed = append(unprocessed, file)
-		} else {
-			// Check if processed file is valid
-			status, err := loadProcessedStatus(processedFile)
-			if err != nil || !status.Success {
-				// If can't load or failed, reprocess
-				unprocessed = append(unprocessed, file)
-			}
-		}
-	}
-	return unprocessed
-}
-
 // parseSinceDuration parses duration strings like "24h", "7d", "1w"
 func parseSinceDuration(since string) (time.Duration, error) {
 	if since == "" {
@@ -478,6 +465,14 @@ func processFileWithRetry(ctx context.Context, dbConfig *config.VectorDBConfig, 
 		FileSize:   fileSize,
 		RetryCount: 0,
 	}
+
+	identity, identityErr := batchFileIdentity(filePath, batchIdentitySettings{dbConfig, collectionName, chunkSize, imageCollection, skipSmallImages, minImageSize})
+	if identityErr != nil {
+		status.Error = fmt.Sprintf("cannot fingerprint source: %v", identityErr)
+		updateProgress(progress, &status, mu)
+		return status
+	}
+	status.Identity = identity
 
 	// Update current file in progress (thread-safe)
 	mu.Lock()

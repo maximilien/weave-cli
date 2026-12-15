@@ -4,6 +4,7 @@
 package document
 
 import (
+	"github.com/maximilien/weave-cli/src/pkg/config"
 	"os"
 	"path/filepath"
 	"strings"
@@ -317,19 +318,27 @@ func TestBatchFileDiscoveryAndFiltering(t *testing.T) {
 		t.Fatal("scanDirectory() accepted a missing directory")
 	}
 
+	settings := batchIdentitySettings{}
+	identity, err := batchFileIdentity(paths[0], settings)
+	if err != nil {
+		t.Fatal(err)
+	}
 	successPath := paths[0] + ".processed"
-	if err := saveProcessedStatus(successPath, &ProcessedFileStatus{Success: true}); err != nil {
+	if err := saveProcessedStatus(successPath, &ProcessedFileStatus{Success: true, Identity: identity}); err != nil {
 		t.Fatal(err)
 	}
 	failedPath := paths[1] + ".processed"
-	if err := saveProcessedStatus(failedPath, &ProcessedFileStatus{Success: false}); err != nil {
+	if err := saveProcessedStatus(failedPath, &ProcessedFileStatus{Success: false, Identity: mustBatchIdentity(t, paths[1], settings)}); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(paths[2]+".processed", []byte("invalid"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	unprocessed := filterProcessedFiles(paths[:4])
-	if len(unprocessed) != 3 {
+	if _, err := filterProcessedFiles(paths[:4], settings); err == nil {
+		t.Fatal("corrupt sidecar accepted")
+	}
+	unprocessed, err := filterProcessedFiles(paths[:2], settings)
+	if err != nil || len(unprocessed) != 1 {
 		t.Fatalf("filterProcessedFiles() = %#v", unprocessed)
 	}
 
@@ -422,4 +431,57 @@ func TestBatchProgressAndPresentationHelpers(t *testing.T) {
 	printBatchConfiguration("/tmp/docs", "Docs", 1, 0, 500, "", false, 0, 1, "")
 	printBatchSummary(progress, []ProcessedFileStatus{{FilePath: "ok.txt", Success: true}, {FilePath: "bad.txt", Error: "boom"}})
 	printBatchSummary(&BatchProgress{TotalFiles: 1, StartTime: time.Now()}, nil)
+}
+
+func mustBatchIdentity(t *testing.T, path string, settings batchIdentitySettings) string {
+	t.Helper()
+	id, err := batchFileIdentity(path, settings)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+func TestBatchSidecarIdentity(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "source.txt")
+	if err := os.WriteFile(file, []byte("first"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	settings := batchIdentitySettings{Collection: "docs", Database: &config.VectorDBConfig{URL: "https://first.example", VectorDimensions: 384}}
+	id := mustBatchIdentity(t, file, settings)
+	if err := saveProcessedStatus(file+".processed", &ProcessedFileStatus{Success: true, Identity: id}); err != nil {
+		t.Fatal(err)
+	}
+	pending, err := filterProcessedFiles([]string{file}, settings)
+	if err != nil || len(pending) != 0 {
+		t.Fatalf("unchanged: %v %v", pending, err)
+	}
+	changed := settings
+	db := *settings.Database
+	db.URL = "https://other.example"
+	changed.Database = &db
+	if _, err := filterProcessedFiles([]string{file}, changed); err == nil {
+		t.Fatal("wrong endpoint accepted")
+	}
+	changed = settings
+	changed.Collection = "other"
+	if _, err := filterProcessedFiles([]string{file}, changed); err == nil {
+		t.Fatal("wrong collection accepted")
+	}
+	changed = settings
+	changed.ChunkSize = 100
+	if _, err := filterProcessedFiles([]string{file}, changed); err == nil {
+		t.Fatal("wrong chunking accepted")
+	}
+	if err := os.WriteFile(file, []byte("other"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := filterProcessedFiles([]string{file}, settings); err == nil {
+		t.Fatal("changed content accepted")
+	}
+	if err := saveProcessedStatus(file+".processed", &ProcessedFileStatus{Success: true}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := filterProcessedFiles([]string{file}, settings); err == nil {
+		t.Fatal("legacy state accepted")
+	}
 }

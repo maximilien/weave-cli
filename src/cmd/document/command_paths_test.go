@@ -144,7 +144,15 @@ func TestBatchCreateNoSupportedFiles(t *testing.T) {
 	}
 	setDocumentFlags(t, BatchCmd, map[string]string{"since": "1h"})
 	runBatchCreate(BatchCmd, nil)
-	status, err := json.Marshal(ProcessedFileStatus{FilePath: oldFile, Success: true, ProcessedAt: time.Now()})
+	cfg, err := config.LoadConfig(filepath.Join(root, "config.yaml"), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	imageCollection, _ := BatchCmd.Flags().GetString("image-collection")
+	skipSmall, _ := BatchCmd.Flags().GetBool("skip-small-images")
+	minSize, _ := BatchCmd.Flags().GetInt("min-image-size")
+	identity := mustBatchIdentity(t, oldFile, batchIdentitySettings{&cfg.Databases.VectorDatabases[0], "Docs", 128, imageCollection, skipSmall, minSize})
+	status, err := json.Marshal(ProcessedFileStatus{FilePath: oldFile, Success: true, ProcessedAt: time.Now(), Identity: identity})
 	if err != nil {
 		t.Fatal(err)
 	}
