@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Batch reports count actual successful and failed backend writes. Partial
+  writes fail the file and require reconciliation before another attempt,
+  preventing automatic whole-file retries from duplicating successful chunks.
+
 - Batch sidecars now bind completed files to source contents, database config,
   and processing settings. Ambiguous or legacy state requires reconciliation
   before an explicit `--force-reprocess`.

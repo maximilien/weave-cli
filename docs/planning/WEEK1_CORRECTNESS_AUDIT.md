@@ -166,3 +166,21 @@ state. Source hashing adds a full read before skipping or processing each file.
 This does not establish partial-write idempotency, protect against concurrent
 source changes, or repair the empty batch processing report. Those remain
 ING-02/04 work. Sidecar writes are not yet atomic.
+
+## December 15 follow-up: batch write reporting
+
+Batch now supplies its processing report to generic ingestion. A client wrapper
+records each backend text/image write outcome, including errors, and batch
+reports successful writes separately from failed attempts. Partial backend
+failures cannot produce a successful batch sidecar. Successful partial writes
+stop automatic retries; their failed sidecars require reconciliation before
+`--force-reprocess`. Failures with no successful writes retain existing retries.
+
+These are backend write outcomes, not extraction counts: images intentionally
+not sent to a collection are not counted as inserted. This does not establish
+exactly-once writes after an ambiguous backend error, crash, or source mutation.
+Legacy CLI callers without a report retain existing partial-success semantics.
+
+Reporting validation: build and unit coverage passed at **85.35% statement
+coverage** (24,453 / 28,650), versus the preceding 85.39%. No live backend
+or cloud ingestion success is claimed by these fixture-based checks.
