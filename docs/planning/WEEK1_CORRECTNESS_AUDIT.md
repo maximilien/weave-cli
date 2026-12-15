@@ -151,3 +151,18 @@ This does not establish idempotent writes, handle sources changing after the
 preflight hash, or protect batch `.processed` sidecars. Those remain ING-01/04
 follow-up scope. Kubernetes context names do not detect a context retargeted
 to a different cluster; stable server identity remains further work.
+
+## December 15 follow-up: batch sidecar identity
+
+Batch `.processed` files now include a digest of the absolute source path and
+content, database configuration, collection, chunk size, and image settings.
+Only matching successful sidecars skip files. Matching failed statuses remain
+retryable. Legacy, corrupt, unreadable, or mismatched sidecars stop preflight;
+reconcile existing documents before explicitly using `--force-reprocess`. No
+connection settings or credentials are stored in the new identity field.
+Configuration changes, including credential rotation, conservatively invalidate
+state. Source hashing adds a full read before skipping or processing each file.
+
+This does not establish partial-write idempotency, protect against concurrent
+source changes, or repair the empty batch processing report. Those remain
+ING-02/04 work. Sidecar writes are not yet atomic.

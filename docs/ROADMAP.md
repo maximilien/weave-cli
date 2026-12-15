@@ -95,9 +95,10 @@ Remote CI must verify the pushed remediation.
 
 Next today: obtain a representative #59 backup/error, and select
 remaining ING-01 batch-sidecar acceptance fixtures from the Week 1 audit.
-Stack checkpoint identity guards shipped on December 14; legacy or changed
-inputs are rejected before files are skipped. Batch sidecars and stable backend
-server identity remain open; see the audit follow-up. Carry the uncompleted issue
+Stack checkpoint identity guards shipped on December 14, followed by batch
+sidecar guards on December 15. Legacy or changed inputs are rejected before
+files are skipped. Stable backend server identity, partial-write retry safety,
+atomic state writes, and truthful reporting remain open; see the audit follow-up. Carry the uncompleted issue
 acceptance review and production-slice selection into Week 2 explicitly.
 
 December 14–20: implement destination/source-scoped resume (ING-01), truthful

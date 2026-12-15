@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Batch sidecars now bind completed files to source contents, database config,
+  and processing settings. Ambiguous or legacy state requires reconciliation
+  before an explicit `--force-reprocess`.
+
 - Stack ingestion refuses resume checkpoints from different destinations,
   processing settings, or source contents, including unverified legacy state.
 
