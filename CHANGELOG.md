@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Checkpoints and batch sidecars use synced temporary files and atomic rename
+  so interrupted writes cannot truncate the previous state. Failed checkpoint
+  saves leave the in-memory save timestamp unchanged.
+
 - Batch reports count actual successful and failed backend writes. Partial
   writes fail the file and require reconciliation before another attempt,
   preventing automatic whole-file retries from duplicating successful chunks.

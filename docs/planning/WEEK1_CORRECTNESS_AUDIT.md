@@ -184,3 +184,17 @@ Legacy CLI callers without a report retain existing partial-success semantics.
 Reporting validation: build and unit coverage passed at **85.35% statement
 coverage** (24,453 / 28,650), versus the preceding 85.39%. No live backend
 or cloud ingestion success is claimed by these fixture-based checks.
+
+## December 16 follow-up: atomic ingestion state replacement
+
+Stack checkpoint and batch sidecar saves now write a temporary file beside the
+destination, sync and close it, then rename it into place. Failures before the
+rename preserve the previous destination and remove the temporary file on normal
+error returns. Existing permissions are retained; new files keep the existing
+0644 default. Checkpoint timestamps advance only after a successful save.
+
+Readers see a complete old or new file on filesystems supporting atomic rename.
+This does not provide directory-entry durability across power loss, serialize
+concurrent writers, or make database writes transactional with state saves. A
+process killed before cleanup can leave an unused temporary file. Save-failure
+handling at ingestion call sites remains separate follow-up scope.
