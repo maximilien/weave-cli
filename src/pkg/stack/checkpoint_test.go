@@ -209,3 +209,19 @@ func TestCheckpointIdentityRejectsUnsafeResume(t *testing.T) {
 		t.Fatal("missing source accepted")
 	}
 }
+
+func TestFailedCheckpointSaveDoesNotAdvanceTimestamp(t *testing.T) {
+	root := t.TempDir()
+	previous := time.Now().Add(-time.Hour)
+	checkpoint := &IngestCheckpoint{Collection: "docs", LastUpdate: previous}
+	destination := filepath.Join(root, "directory")
+	if err := os.Mkdir(destination, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := SaveCheckpoint(checkpoint, destination); err == nil {
+		t.Fatal("save over directory succeeded")
+	}
+	if !checkpoint.LastUpdate.Equal(previous) {
+		t.Fatal("failed save advanced timestamp")
+	}
+}

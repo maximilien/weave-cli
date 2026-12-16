@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"sort"
 	"time"
+
+	"github.com/maximilien/weave-cli/src/pkg/atomicfile"
 )
 
 // IngestCheckpoint stores ingestion progress for resumability
@@ -50,10 +52,11 @@ func LoadCheckpoint(path string) (*IngestCheckpoint, error) {
 // SaveCheckpoint saves a checkpoint to disk
 func SaveCheckpoint(checkpoint *IngestCheckpoint, path string) error {
 	// Update last update time
-	checkpoint.LastUpdate = time.Now()
+	snapshot := *checkpoint
+	snapshot.LastUpdate = time.Now()
 
 	// Marshal to JSON (pretty print)
-	data, err := json.MarshalIndent(checkpoint, "", "  ")
+	data, err := json.MarshalIndent(&snapshot, "", "  ")
 	if err != nil {
 		return fmt.Errorf("failed to marshal checkpoint: %w", err)
 	}
@@ -65,10 +68,11 @@ func SaveCheckpoint(checkpoint *IngestCheckpoint, path string) error {
 	}
 
 	// Write to disk
-	if err := os.WriteFile(path, data, 0644); err != nil {
+	if err := atomicfile.Write(path, data, 0644); err != nil {
 		return fmt.Errorf("failed to write checkpoint: %w", err)
 	}
 
+	checkpoint.LastUpdate = snapshot.LastUpdate
 	return nil
 }
 

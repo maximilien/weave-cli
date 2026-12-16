@@ -15,6 +15,7 @@ import (
 
 	"github.com/fatih/color"
 	"github.com/maximilien/weave-cli/src/cmd/utils"
+	"github.com/maximilien/weave-cli/src/pkg/atomicfile"
 	"github.com/maximilien/weave-cli/src/pkg/config"
 	"github.com/spf13/cobra"
 )
@@ -742,7 +743,7 @@ func saveProcessedStatus(filePath string, status *ProcessedFileStatus) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filePath, data, 0644)
+	return atomicfile.Write(filePath, data, 0644)
 }
 
 // DetermineExitCode determines the exit code based on batch results
