@@ -99,7 +99,8 @@ Stack checkpoint identity guards shipped on December 14, followed by batch
 sidecar guards on December 15. Legacy or changed inputs are rejected before
 files are skipped. Stable backend server identity and partial-write retry safety
 remain open. Atomic checkpoint/sidecar replacement shipped December 16;
-call-site save-failure policy remains open. Batch backend-write reporting is wired
+state-save failures now fail batch files or stop stack ingestion as of
+December 18. Exactly-once recovery remains open. Batch backend-write reporting is wired
 as of December 15, including partial-failure sidecar/retry protection; see the
 audit follow-up. Carry the uncompleted issue
 acceptance review and production-slice selection into Week 2 explicitly.

@@ -198,3 +198,19 @@ This does not provide directory-entry durability across power loss, serialize
 concurrent writers, or make database writes transactional with state saves. A
 process killed before cleanup can leave an unused temporary file. Save-failure
 handling at ingestion call sites remains separate follow-up scope.
+
+## December 18 follow-up: explicit state-save failures
+
+Stack ingestion returns an error immediately when periodic or final checkpoint
+saves fail. On file-abort paths, errors include both the ingestion failure and
+the checkpoint failure. Batch persists status before aggregating or displaying
+the file outcome; a sidecar save failure marks the file failed, preserves its
+confirmed write counts, and contributes to the existing nonzero exit policy.
+Prior backend failures remain visible alongside persistence errors. A save
+failure does not trigger another ingestion attempt. Other queued batch files
+continue under the existing worker policy.
+
+Database writes can precede a failed save. Reconcile destination contents before
+retrying; atomic file replacement cannot make database writes and state files
+transactional. A failed save cannot itself persist that warning, so a later run
+may have only older or missing state. Exactly-once recovery remains open.

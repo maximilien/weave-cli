@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Ingestion state-save failures now fail batch file outcomes or stop stack
+  ingestion, preserving write counts and original errors with reconciliation
+  guidance instead of reporting resumable success.
+
 - Checkpoints and batch sidecars use synced temporary files and atomic rename
   so interrupted writes cannot truncate the previous state. Failed checkpoint
   saves leave the in-memory save timestamp unchanged.
