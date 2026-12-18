@@ -646,7 +646,9 @@ func processFilesWithAutoRestart(ctx context.Context, processor *pipeline.Proces
 			} else {
 				// Abort entire job
 				if checkpoint != nil {
-					SaveCheckpoint(checkpoint, cfg.CheckpointFile)
+					if err := SaveCheckpoint(checkpoint, cfg.CheckpointFile); err != nil {
+						return nil, fmt.Errorf("file %s failed after %d attempts (%v); checkpoint save also failed: %w; reconcile database writes before resuming", file.Path, cfg.MaxRetries+1, lastError, err)
+					}
 				}
 				return nil, fmt.Errorf("file failed after %d attempts: %s (use --skip-failed to continue)", cfg.MaxRetries+1, file.Path)
 			}
@@ -655,7 +657,7 @@ func processFilesWithAutoRestart(ctx context.Context, processor *pipeline.Proces
 		// Save checkpoint every N files
 		if checkpoint != nil && cfg.CheckpointEvery > 0 && fileNum%cfg.CheckpointEvery == 0 {
 			if err := SaveCheckpoint(checkpoint, cfg.CheckpointFile); err != nil {
-				utils.PrintWarning(fmt.Sprintf("Failed to save checkpoint: %v", err))
+				return nil, fmt.Errorf("failed to save checkpoint: %w; database writes may already exist; reconcile before resuming", err)
 			} else {
 				utils.PrintInfo(fmt.Sprintf("💾 Checkpoint saved (%d files completed)", len(checkpoint.CompletedFiles)))
 			}
@@ -667,7 +669,7 @@ func processFilesWithAutoRestart(ctx context.Context, processor *pipeline.Proces
 	// Save final checkpoint
 	if checkpoint != nil {
 		if err := SaveCheckpoint(checkpoint, cfg.CheckpointFile); err != nil {
-			utils.PrintWarning(fmt.Sprintf("Failed to save final checkpoint: %v", err))
+			return nil, fmt.Errorf("failed to save final checkpoint: %w; database writes may already exist; reconcile before resuming", err)
 		}
 	}
 

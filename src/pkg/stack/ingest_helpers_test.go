@@ -219,3 +219,38 @@ func TestRestartMilvusReportsConfigurationAndCommandErrors(t *testing.T) {
 		}
 	})
 }
+
+func TestCheckpointSaveFailuresAbortIngestion(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		skip  bool
+		every int
+		want  string
+	}{
+		{"periodic", true, 1, "failed to save checkpoint"},
+		{"final", true, 0, "failed to save final checkpoint"},
+		{"abort", false, 0, "checkpoint save also failed"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			blocked := filepath.Join(root, "blocked")
+			if err := os.WriteFile(blocked, []byte("sentinel"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			progress := pipeline.NewProgressTracker(false, true)
+			options := &pipeline.IngestOptions{Workers: 1, BatchSize: 1}
+			processor := pipeline.NewProcessor(nil, nil, options, progress)
+			files := []pipeline.FileInfo{{Path: "unsupported.fixture", Type: pipeline.FileType("unsupported")}}
+			checkpoint := InitCheckpoint("docs", []string{files[0].Path}, nil)
+			cfg := IngestConfig{SkipFailed: tc.skip, CheckpointEvery: tc.every, CheckpointFile: filepath.Join(blocked, "state")}
+			report, err := processFilesWithAutoRestart(context.Background(), processor, files, cfg, nil, nil, options, progress, checkpoint)
+			if err == nil || !strings.Contains(err.Error(), tc.want) || report != nil {
+				t.Fatalf("report=%+v err=%v", report, err)
+			}
+			data, err := os.ReadFile(blocked)
+			if err != nil || string(data) != "sentinel" {
+				t.Fatalf("prior state changed: %q %v", data, err)
+			}
+		})
+	}
+}

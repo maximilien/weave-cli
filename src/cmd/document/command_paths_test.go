@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -327,5 +328,31 @@ func withDocumentStdin(t *testing.T, input string, run func()) {
 	os.Stdin = previous
 	if err := reader.Close(); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestBatchSidecarSaveFailureFailsSuccessfulIngestion(t *testing.T) {
+	root := setupMockDocumentConfig(t)
+	cfg, err := config.LoadConfig(filepath.Join(root, "config.yaml"), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.Databases.VectorDatabases[0].Collections = []config.Collection{{Name: "Docs"}}
+	file := filepath.Join(root, "source.txt")
+	if err := os.WriteFile(file, []byte("batch contents"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(file+".processed", 0700); err != nil {
+		t.Fatal(err)
+	}
+	progress := &BatchProgress{TotalFiles: 1, StartTime: time.Now()}
+	status := processFileWithRetry(context.Background(), &cfg.Databases.VectorDatabases[0], file, "Docs", 2, 100, "", false, 0, 1, progress, &sync.Mutex{})
+	if status.Success || status.TextChunks != 1 || status.RetryCount != 0 || !strings.Contains(status.Error, "failed to save ingestion state") || progress.FailedFiles != 1 || progress.SuccessFiles != 0 || DetermineExitCode(progress, 1) == ExitSuccess {
+		t.Fatalf("status=%+v progress=%+v", status, progress)
+	}
+	failed := ProcessedFileStatus{Error: "backend rejected write"}
+	persistBatchStatus(file, &failed)
+	if !strings.Contains(failed.Error, "backend rejected write") || !strings.Contains(failed.Error, "failed to save ingestion state") {
+		t.Fatalf("lost failure details: %+v", failed)
 	}
 }

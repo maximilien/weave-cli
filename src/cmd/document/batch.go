@@ -519,17 +519,14 @@ func processFileWithRetry(ctx context.Context, dbConfig *config.VectorDBConfig, 
 			status.ProcessedAt = time.Now()
 			status.ProcessingTimeMs = time.Since(startTime).Milliseconds()
 
-			// Update progress
+			persistBatchStatus(filePath, &status)
 			updateProgress(progress, &status, mu)
-
-			// Print success message
-			printFileSuccess(filePath, &status, progress)
-
-			// Save processed status
-			if err := saveProcessedStatus(filePath+".processed", &status); err != nil {
-				// Log error but don't fail the processing
-				fmt.Fprintf(os.Stderr, "Warning: failed to save processed status for %s: %v\n", filePath, err)
+			if status.Success {
+				printFileSuccess(filePath, &status, progress)
+			} else {
+				printFileFailure(filePath, &status, progress)
 			}
+
 			return status
 		}
 
@@ -548,18 +545,22 @@ func processFileWithRetry(ctx context.Context, dbConfig *config.VectorDBConfig, 
 	status.ProcessedAt = time.Now()
 	status.ProcessingTimeMs = time.Since(startTime).Milliseconds()
 
-	// Update progress
+	persistBatchStatus(filePath, &status)
 	updateProgress(progress, &status, mu)
-
-	// Print failure message
 	printFileFailure(filePath, &status, progress)
 
-	// Save failed status
-	if err := saveProcessedStatus(filePath+".processed", &status); err != nil {
-		// Log error but don't fail the processing
-		fmt.Fprintf(os.Stderr, "Warning: failed to save processed status for %s: %v\n", filePath, err)
-	}
 	return status
+}
+
+// persistBatchStatus makes persistence failure part of the file outcome before aggregation.
+func persistBatchStatus(path string, status *ProcessedFileStatus) {
+	if err := saveProcessedStatus(path+".processed", status); err != nil {
+		status.Success = false
+		if status.Error != "" {
+			status.Error += "; "
+		}
+		status.Error += fmt.Sprintf("failed to save ingestion state: %v; database writes may already exist; reconcile before retrying", err)
+	}
 }
 
 // updateProgress updates the batch progress (thread-safe)
