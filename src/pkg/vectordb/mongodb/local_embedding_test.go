@@ -18,6 +18,10 @@ import (
 func TestLocalSemanticEmbeddingProtocol(t *testing.T) {
 	for _, fail := range []bool{false, true} {
 		runMongoMock(t, map[bool]string{false: "local success", true: "local failure"}[fail], func(mt *mtest.T, a *Adapter) {
+			// This protocol fixture launches Python subprocesses; a one-second
+			// database deadline also includes process startup under race/coverage.
+			// Timeout behavior is tested separately; allow loaded runners here.
+			a.config.Timeout = 30
 			root := mt.TempDir()
 			mt.Setenv("PATH", root)
 			mt.Setenv("HOME", root)
