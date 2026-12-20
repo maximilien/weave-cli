@@ -61,6 +61,9 @@ All VDB docs are under [`vdbs/`](vdbs/):
 - **[Production Ready](PRODUCTION_READY.md)** - Production readiness checklist
 - **[Client0 Getting Started](CLIENT0_GETTING_STARTED.md)** - Client0 onboarding
 
+- **[Saved Ingestion Status](guides/INGESTION_STATUS.md)** - Checkpoints,
+  sidecars, and watch mode
+
 ### Testing
 
 - **[Test Guide](TEST_GUIDE.md)** - Running tests

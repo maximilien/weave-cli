@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `weave docs status` inspects saved stack checkpoints or batch sidecars,
+  with summary JSON and cancelable watch mode. Process liveness stays unknown.
+
 ### Fixed
 
 - Batch and stack ingestion honor command cancellation and Ctrl-C. Retry,

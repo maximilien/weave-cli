@@ -29,7 +29,8 @@ These priorities are sequenced in the delivery plan; dates remain targets.
    remaining acceptance criteria in
    [#38](https://github.com/maximilien/weave-cli/issues/38) and
    [#64](https://github.com/maximilien/weave-cli/issues/64), then implement only
-   missing pieces. The standalone live ingestion status command remains
+   missing pieces. The saved-progress status/watch command is implemented; process-liveness
+   detection and broader dashboard acceptance remain in
    [#39](https://github.com/maximilien/weave-cli/issues/39).
 3. **Finish advertised output and schema workflows.** Benchmark JSON/YAML
    functions currently print “not yet implemented”; schema suggestion has
@@ -121,7 +122,9 @@ Batch/stack cancellation and interruptible retry, restart, readiness, and
 persistence waits are implemented. Commands accept caller cancellation and
 Ctrl-C, stop starting queued work, and report canceled batch runs with nonzero
 status. See the [audit follow-up](planning/WEEK1_CORRECTNESS_AUDIT.md).
-Remaining ingestion scope includes durable status/watch (#39), explicit
+Saved-progress status/watch shipped December 20; process liveness remains
+unknown. See [status usage](guides/INGESTION_STATUS.md). Remaining ingestion
+scope includes broader dashboard acceptance (#39), explicit
 validation/dry-run/report interfaces, stable backend identity, and demonstrated
 partial-write recovery. Completed writes still require reconciliation after
 interruption; cancellation does not promise exactly-once semantics.
