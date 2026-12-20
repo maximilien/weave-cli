@@ -4,13 +4,15 @@
 package document
 
 import (
-	"github.com/maximilien/weave-cli/src/pkg/config"
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/maximilien/weave-cli/src/pkg/config"
 )
 
 func TestDetermineExitCode(t *testing.T) {
@@ -498,5 +500,19 @@ func TestBatchPartialWritesRequireReconciliation(t *testing.T) {
 	}
 	if _, err := filterProcessedFiles([]string{file}, settings); err == nil {
 		t.Fatal("partial writes retried")
+	}
+}
+
+func TestCanceledBatchDoesNotStartQueuedFiles(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	progress := &BatchProgress{TotalFiles: 2}
+	results := processBatchFiles(ctx, nil, []string{"absent-one", "absent-two"}, "docs", 2, 3, 100, "", false, 0, 1, progress)
+	if len(results) != 0 || progress.ProcessedFiles != 0 {
+		t.Fatalf("canceled batch started work: %+v %+v", results, progress)
+	}
+	status := processFileWithRetry(ctx, nil, "absent", "docs", 3, 100, "", false, 0, 1, progress, &sync.Mutex{})
+	if status.Success || status.Error != context.Canceled.Error() {
+		t.Fatalf("status=%+v", status)
 	}
 }

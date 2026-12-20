@@ -4,7 +4,10 @@
 package stack
 
 import (
+	"context"
 	"fmt"
+	"os"
+	"os/signal"
 	"path/filepath"
 
 	"github.com/maximilien/weave-cli/src/cmd/utils"
@@ -89,6 +92,12 @@ func init() {
 }
 
 func runIngest(cmd *cobra.Command, args []string) error {
+	parent := context.Background()
+	if cmd != nil && cmd.Context() != nil {
+		parent = cmd.Context()
+	}
+	ctx, cancel := signal.NotifyContext(parent, os.Interrupt)
+	defer cancel()
 	// Handle --all flag
 	if ingestAll {
 		return runIngestAll(cmd, args)
@@ -131,7 +140,7 @@ func runIngest(cmd *cobra.Command, args []string) error {
 	// Start port forwarding to Milvus
 	utils.PrintInfo("Setting up connection to Milvus...")
 
-	portForwardCtx, err := stackpkg.StartMilvusPortForward(clusterInfo)
+	portForwardCtx, err := stackpkg.StartMilvusPortForwardContext(ctx, clusterInfo)
 	if err != nil {
 		return fmt.Errorf("failed to start port forwarding: %w", err)
 	}
@@ -148,6 +157,7 @@ func runIngest(cmd *cobra.Command, args []string) error {
 	}
 
 	err = stackpkg.IngestToStack(stackpkg.IngestConfig{
+		Context:         ctx,
 		CollectionName:  collectionName,
 		DataPath:        absPath,
 		Type:            ingestType,
@@ -180,6 +190,12 @@ func runIngest(cmd *cobra.Command, args []string) error {
 
 // runIngestAll ingests all collections from weave-stack.yaml
 func runIngestAll(cmd *cobra.Command, args []string) error {
+	parent := context.Background()
+	if cmd != nil && cmd.Context() != nil {
+		parent = cmd.Context()
+	}
+	ctx, cancel := signal.NotifyContext(parent, os.Interrupt)
+	defer cancel()
 	utils.PrintInfo("Loading stack configuration...")
 
 	// Load stack config
@@ -212,7 +228,7 @@ func runIngestAll(cmd *cobra.Command, args []string) error {
 	// Start port forwarding to Milvus
 	utils.PrintInfo("Setting up connection to Milvus...")
 
-	portForwardCtx, err := stackpkg.StartMilvusPortForward(clusterInfo)
+	portForwardCtx, err := stackpkg.StartMilvusPortForwardContext(ctx, clusterInfo)
 	if err != nil {
 		return fmt.Errorf("failed to start port forwarding: %w", err)
 	}
@@ -227,6 +243,9 @@ func runIngestAll(cmd *cobra.Command, args []string) error {
 	failedCount := 0
 
 	for collectionName, collectionConfig := range stackConfig.Ingestion.Collections {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		processedCount++
 
 		utils.PrintInfo(fmt.Sprintf("[%d/%d] Processing collection: %s", processedCount, totalCollections, collectionName))
@@ -243,6 +262,7 @@ func runIngestAll(cmd *cobra.Command, args []string) error {
 
 		// Build ingestion config from YAML
 		ingestCfg := stackpkg.IngestConfig{
+			Context:         ctx,
 			CollectionName:  collectionName,
 			DataPath:        absPath,
 			Type:            getConfigValue(collectionConfig.Type, "text"),

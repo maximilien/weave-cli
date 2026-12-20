@@ -13,6 +13,7 @@ import (
 
 	"github.com/maximilien/weave-cli/src/cmd/utils"
 	"github.com/maximilien/weave-cli/src/pkg/config"
+	"github.com/maximilien/weave-cli/src/pkg/contextwait"
 	"github.com/maximilien/weave-cli/src/pkg/llm"
 	"github.com/maximilien/weave-cli/src/pkg/pipeline"
 	"github.com/maximilien/weave-cli/src/pkg/vectordb"
@@ -20,6 +21,7 @@ import (
 
 // IngestConfig holds configuration for stack ingestion
 type IngestConfig struct {
+	Context          context.Context
 	CollectionName   string
 	DataPath         string
 	Type             string
@@ -61,6 +63,14 @@ func (p *PortForwardContext) Stop() {
 
 // StartMilvusPortForward starts port forwarding to Milvus
 func StartMilvusPortForward(clusterInfo *ClusterInfo) (*PortForwardContext, error) {
+	return StartMilvusPortForwardContext(context.Background(), clusterInfo)
+}
+
+// StartMilvusPortForwardContext starts a forward owned by the caller context.
+func StartMilvusPortForwardContext(parent context.Context, clusterInfo *ClusterInfo) (*PortForwardContext, error) {
+	if err := parent.Err(); err != nil {
+		return nil, err
+	}
 	localPort := 19530
 
 	// Load stack config to get Helm release name
@@ -73,7 +83,7 @@ func StartMilvusPortForward(clusterInfo *ClusterInfo) (*PortForwardContext, erro
 	serviceName := fmt.Sprintf("%s-weave-stack-milvus", stackConfig.Name)
 
 	// Create context with cancel
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(parent)
 
 	// Build kubectl port-forward command
 	cmd := exec.CommandContext(ctx, "kubectl", "port-forward",
@@ -92,7 +102,11 @@ func StartMilvusPortForward(clusterInfo *ClusterInfo) (*PortForwardContext, erro
 	}
 
 	// Wait for port forwarding to be ready
-	time.Sleep(2 * time.Second)
+	if err := contextwait.Wait(ctx, 2*time.Second); err != nil {
+		cancel()
+		_ = cmd.Wait()
+		return nil, err
+	}
 
 	return &PortForwardContext{
 		LocalPort: localPort,
@@ -103,7 +117,13 @@ func StartMilvusPortForward(clusterInfo *ClusterInfo) (*PortForwardContext, erro
 
 // IngestToStack runs ingestion pipeline targeting stack Milvus
 func IngestToStack(cfg IngestConfig) error {
-	ctx := context.Background()
+	ctx := cfg.Context
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 
 	// Create Milvus config for local port-forwarded connection
 	milvusConfig := &config.VectorDBConfig{
@@ -311,7 +331,9 @@ func IngestToStack(cfg IngestConfig) error {
 		if attempt > 0 {
 			utils.PrintInfo(fmt.Sprintf("   Retry %d/%d (waiting %ds)...", attempt, maxRetries-1, int(waitDuration.Seconds())))
 		}
-		time.Sleep(waitDuration)
+		if err := contextwait.Wait(ctx, waitDuration); err != nil {
+			return err
+		}
 
 		actualCount, verifyErr = vdbClient.GetCollectionCount(ctx, cfg.CollectionName)
 		if verifyErr != nil {
@@ -403,6 +425,9 @@ func processFilesWithRestarts(ctx context.Context, processor *pipeline.Processor
 
 	// Process files in batches
 	for batchStart := 0; batchStart < totalFiles; batchStart += cfg.RestartEvery {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		batchEnd := batchStart + cfg.RestartEvery
 		if batchEnd > totalFiles {
 			batchEnd = totalFiles
@@ -415,6 +440,9 @@ func processFilesWithRestarts(ctx context.Context, processor *pipeline.Processor
 
 		// Process this batch
 		report, err := processor.ProcessFiles(ctx, batch)
+		if cancelErr := ctx.Err(); cancelErr != nil {
+			return nil, cancelErr
+		}
 		if err != nil {
 			return nil, fmt.Errorf("batch %d processing failed: %w", batchNum, err)
 		}
@@ -437,16 +465,18 @@ func processFilesWithRestarts(ctx context.Context, processor *pipeline.Processor
 			}
 
 			// Restart Milvus pod
-			if err := restartMilvus(cfg.ClusterInfo); err != nil {
+			if err := restartMilvusContext(ctx, cfg.ClusterInfo); err != nil {
 				return nil, fmt.Errorf("failed to restart Milvus: %w", err)
 			}
 
 			// Wait for restart
 			utils.PrintInfo(fmt.Sprintf("⏳ Waiting %d seconds for Milvus to restart...", cfg.RestartDelay))
-			time.Sleep(time.Duration(cfg.RestartDelay) * time.Second)
+			if err := contextwait.Wait(ctx, time.Duration(cfg.RestartDelay)*time.Second); err != nil {
+				return nil, err
+			}
 
 			// Restart port-forward
-			newPortForward, err := StartMilvusPortForward(cfg.ClusterInfo)
+			newPortForward, err := StartMilvusPortForwardContext(ctx, cfg.ClusterInfo)
 			if err != nil {
 				return nil, fmt.Errorf("failed to restart port forwarding: %w", err)
 			}
@@ -493,6 +523,10 @@ func processFilesWithRestarts(ctx context.Context, processor *pipeline.Processor
 
 // restartMilvus restarts the Milvus pod in the stack
 func restartMilvus(clusterInfo *ClusterInfo) error {
+	return restartMilvusContext(context.Background(), clusterInfo)
+}
+
+func restartMilvusContext(ctx context.Context, clusterInfo *ClusterInfo) error {
 	// Load stack config to get Helm release name
 	stackConfig, err := LoadStackConfig("")
 	if err != nil {
@@ -503,7 +537,7 @@ func restartMilvus(clusterInfo *ClusterInfo) error {
 	deploymentName := fmt.Sprintf("%s-weave-stack-milvus", stackConfig.Name)
 
 	// Restart using kubectl rollout restart
-	cmd := exec.Command("kubectl", "rollout", "restart",
+	cmd := exec.CommandContext(ctx, "kubectl", "rollout", "restart",
 		fmt.Sprintf("deployment/%s", deploymentName),
 		"--context", clusterInfo.Context)
 
@@ -531,6 +565,9 @@ func processFilesWithAutoRestart(ctx context.Context, processor *pipeline.Proces
 
 	// Process files one by one with retry logic
 	for fileIdx, file := range files {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		fileNum := fileIdx + 1
 		utils.PrintInfo(fmt.Sprintf("[%d/%d] Processing: %s", fileNum, totalFiles, filepath.Base(file.Path)))
 
@@ -550,12 +587,18 @@ func processFilesWithAutoRestart(ctx context.Context, processor *pipeline.Proces
 
 		// Retry loop
 		for attempt := 0; attempt <= cfg.MaxRetries; attempt++ {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
 			if attempt > 0 {
 				utils.PrintWarning(fmt.Sprintf("   Retry %d/%d", attempt, cfg.MaxRetries))
 			}
 
 			// Process single file
 			report, err := processor.ProcessFiles(ctx, []pipeline.FileInfo{file})
+			if cancelErr := ctx.Err(); cancelErr != nil {
+				return nil, cancelErr
+			}
 
 			if err == nil && report.FilesFailed == 0 {
 				// Success!
@@ -587,16 +630,18 @@ func processFilesWithAutoRestart(ctx context.Context, processor *pipeline.Proces
 				}
 
 				// Restart Milvus pod
-				if err := restartMilvus(cfg.ClusterInfo); err != nil {
+				if err := restartMilvusContext(ctx, cfg.ClusterInfo); err != nil {
 					return nil, fmt.Errorf("failed to restart Milvus: %w", err)
 				}
 
 				// Wait for restart
 				utils.PrintInfo(fmt.Sprintf("   ⏳ Waiting %d seconds for Milvus to restart...", cfg.RestartDelay))
-				time.Sleep(time.Duration(cfg.RestartDelay) * time.Second)
+				if err := contextwait.Wait(ctx, time.Duration(cfg.RestartDelay)*time.Second); err != nil {
+					return nil, err
+				}
 
 				// Restart port-forward
-				newPortForward, err := StartMilvusPortForward(cfg.ClusterInfo)
+				newPortForward, err := StartMilvusPortForwardContext(ctx, cfg.ClusterInfo)
 				if err != nil {
 					return nil, fmt.Errorf("failed to restart port forwarding: %w", err)
 				}

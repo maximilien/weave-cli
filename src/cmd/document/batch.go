@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -17,6 +18,7 @@ import (
 	"github.com/maximilien/weave-cli/src/cmd/utils"
 	"github.com/maximilien/weave-cli/src/pkg/atomicfile"
 	"github.com/maximilien/weave-cli/src/pkg/config"
+	"github.com/maximilien/weave-cli/src/pkg/contextwait"
 	"github.com/spf13/cobra"
 )
 
@@ -208,7 +210,12 @@ func runBatchCreate(cmd *cobra.Command, args []string) {
 		os.Exit(1)
 	}
 
-	ctx := context.Background()
+	parent := context.Background()
+	if cmd != nil && cmd.Context() != nil {
+		parent = cmd.Context()
+	}
+	ctx, cancel := signal.NotifyContext(parent, os.Interrupt)
+	defer cancel()
 
 	// Smart database selection for single-database operations
 	dbConfig := utils.HandleSingleDatabaseSelection(ctx, selection, cfg, collectionName, fmt.Sprintf("weave docs batch --directory %s --collection %s", directory, collectionName))
@@ -314,6 +321,12 @@ func runBatchCreate(cmd *cobra.Command, args []string) {
 
 	// Build batch report
 	report := BuildBatchReport(progress, processedStatuses, totalScanned, collectionName, vdbType, batchSize, parallel)
+
+	if ctx.Err() != nil {
+		report.ExitCode = ExitPartialFailure
+		report.Status = "canceled"
+		report.Errors = append(report.Errors, BatchErrorInfo{Error: ctx.Err().Error(), Timestamp: time.Now().Format(time.RFC3339)})
+	}
 
 	// Output results
 	if jsonOutput {
@@ -440,6 +453,9 @@ func processBatchFiles(ctx context.Context, dbConfig *config.VectorDBConfig, fil
 		go func(workerID int) {
 			defer wg.Done()
 			for file := range fileChan {
+				if ctx.Err() != nil {
+					return
+				}
 				status := processFileWithRetry(ctx, dbConfig, file, collectionName, retryCount, chunkSize, imageCollection, skipSmallImages, minImageSize, batchSize, progress, &mu)
 				mu.Lock()
 				results = append(results, status)
@@ -454,6 +470,9 @@ func processBatchFiles(ctx context.Context, dbConfig *config.VectorDBConfig, fil
 
 // processFileWithRetry processes a single file with retry logic
 func processFileWithRetry(ctx context.Context, dbConfig *config.VectorDBConfig, filePath string, collectionName string, maxRetries int, chunkSize int, imageCollection string, skipSmallImages bool, minImageSize int, batchSize int, progress *BatchProgress, mu *sync.Mutex) ProcessedFileStatus {
+	if err := ctx.Err(); err != nil {
+		return ProcessedFileStatus{FilePath: filePath, Error: err.Error()}
+	}
 	startTime := time.Now()
 	fileInfo, _ := os.Stat(filePath)
 	var fileSize int64
@@ -483,6 +502,10 @@ func processFileWithRetry(ctx context.Context, dbConfig *config.VectorDBConfig, 
 	// Try processing with retries
 	var lastErr error
 	for attempt := 0; attempt <= maxRetries; attempt++ {
+		if err := ctx.Err(); err != nil {
+			lastErr = err
+			break
+		}
 		status.RetryCount = attempt
 
 		// Create temporary report for this file
@@ -513,6 +536,9 @@ func processFileWithRetry(ctx context.Context, dbConfig *config.VectorDBConfig, 
 			}
 		}
 
+		if ctx.Err() != nil {
+			err = ctx.Err()
+		}
 		if err == nil {
 			// Success
 			status.Success = true
@@ -535,7 +561,10 @@ func processFileWithRetry(ctx context.Context, dbConfig *config.VectorDBConfig, 
 			break
 		} // Retrying partial writes could duplicate documents.
 		if attempt < maxRetries {
-			time.Sleep(time.Duration(attempt+1) * time.Second)
+			if waitErr := contextwait.Wait(ctx, time.Duration(attempt+1)*time.Second); waitErr != nil {
+				lastErr = waitErr
+				break
+			}
 		}
 	}
 

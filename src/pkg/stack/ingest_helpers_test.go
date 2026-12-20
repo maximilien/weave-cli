@@ -254,3 +254,21 @@ func TestCheckpointSaveFailuresAbortIngestion(t *testing.T) {
 		})
 	}
 }
+
+func TestCanceledStackIngestionDoesNotStartWork(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if err := IngestToStack(IngestConfig{Context: ctx}); err != context.Canceled {
+		t.Fatalf("entry cancellation=%v", err)
+	}
+	if _, err := StartMilvusPortForwardContext(ctx, nil); err != context.Canceled {
+		t.Fatalf("port forward cancellation=%v", err)
+	}
+	files := []pipeline.FileInfo{{Path: "must-not-run"}}
+	if _, err := processFilesWithAutoRestart(ctx, nil, files, IngestConfig{}, nil, nil, nil, nil, nil); err != context.Canceled {
+		t.Fatalf("retry cancellation=%v", err)
+	}
+	if _, err := processFilesWithRestarts(ctx, nil, files, IngestConfig{RestartEvery: 1}, nil, nil, nil, nil); err != context.Canceled {
+		t.Fatalf("batch cancellation=%v", err)
+	}
+}

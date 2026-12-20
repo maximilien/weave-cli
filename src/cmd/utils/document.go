@@ -471,6 +471,9 @@ func processTextFileGeneric(ctx context.Context, client vectordb.VectorDBClient,
 		// Create documents for each chunk
 		successCount := 0
 		for i, chunk := range chunks {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
 			docID := uuid.New().String()
 			now := time.Now().Format(time.RFC3339)
 
