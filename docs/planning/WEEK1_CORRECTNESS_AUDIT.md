@@ -214,3 +214,18 @@ Database writes can precede a failed save. Reconcile destination contents before
 retrying; atomic file replacement cannot make database writes and state files
 transactional. A failed save cannot itself persist that warning, so a later run
 may have only older or missing state. Exactly-once recovery remains open.
+
+## December 19 follow-up: ingestion cancellation
+
+Batch and stack commands propagate caller cancellation and Ctrl-C. Batch workers
+stop starting queued files, retries use interruptible waits, and canceled runs
+return nonzero status even after earlier successes. Stack ingestion propagates
+context through restart batches, automatic retries, kubectl rollout and port
+forward processes, readiness waits, and persistence polling. Legacy library
+entrypoints retain background-context defaults.
+
+Completed database writes are not rolled back. Queued, unstarted files receive
+no new sidecar. Checkpoints retain their most recent successful save; cancellation
+does not guarantee a final flush. Source hashing, native PDF/OCR extraction, and
+third-party calls that ignore context may delay cancellation until they return.
+Reconcile partial writes before resuming. Exactly-once ingestion remains open.

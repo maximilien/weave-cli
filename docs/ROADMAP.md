@@ -114,3 +114,14 @@ expansion remains stretch scope. See [the delivery plan](PLAN.md).
 Archived this review: completed MCP consolidation evidence. The migration entry
 point retains operational HTTP guidance. Week 1, Phase 2, and runtime validation
 plans remain active because unresolved acceptance criteria are documented.
+
+## December 19 ingestion checkpoint
+
+Batch/stack cancellation and interruptible retry, restart, readiness, and
+persistence waits are implemented. Commands accept caller cancellation and
+Ctrl-C, stop starting queued work, and report canceled batch runs with nonzero
+status. See the [audit follow-up](planning/WEEK1_CORRECTNESS_AUDIT.md).
+Remaining ingestion scope includes durable status/watch (#39), explicit
+validation/dry-run/report interfaces, stable backend identity, and demonstrated
+partial-write recovery. Completed writes still require reconciliation after
+interruption; cancellation does not promise exactly-once semantics.

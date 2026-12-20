@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Batch and stack ingestion honor command cancellation and Ctrl-C. Retry,
+  restart, port-forward readiness, and persistence polling waits are interruptible;
+  canceled batch runs stop starting queued files and return nonzero status.
+
 - Ingestion state-save failures now fail batch file outcomes or stop stack
   ingestion, preserving write counts and original errors with reconciliation
   guidance instead of reporting resumable success.
