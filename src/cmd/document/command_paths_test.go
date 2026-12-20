@@ -255,7 +255,7 @@ func TestDocumentDeleteCommandPathsWithMockDatabase(t *testing.T) {
 }
 
 func TestDocumentCommandContracts(t *testing.T) {
-	if DocumentCmd.Use != "document" || len(DocumentCmd.Commands()) != 8 {
+	if DocumentCmd.Use != "document" || len(DocumentCmd.Commands()) != 9 {
 		t.Fatalf("DocumentCmd = %q with %d subcommands", DocumentCmd.Use, len(DocumentCmd.Commands()))
 	}
 	for name, command := range map[string]interface{ ValidateArgs([]string) error }{
