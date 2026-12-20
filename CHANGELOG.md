@@ -69,9 +69,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   supported. The legacy MCP install flag now shows no-download migration guidance.
 - Initial weave-mcp server consolidation: `weave mcp serve` exposes the existing
   31-tool catalog over stdio or Streamable HTTP, with shared CLI configuration
-  and database factories. Existing MCP client commands are preserved. The separate weave-mcp repository
-  is superseded by this release.
-
+  and database factories. Existing MCP client commands are preserved.
+  The separate weave-mcp repository is superseded by this release.
 
 ## [0.16.0] - 2026-12-05
 
