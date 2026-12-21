@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/maximilien/weave-cli/src/pkg/agents"
+	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 	"gopkg.in/yaml.v3"
 )
@@ -22,7 +23,7 @@ type suggestTransport func(*http.Request) (*http.Response, error)
 func (f suggestTransport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
 func TestRunSchemaSuggestWithRecordedCompletion(t *testing.T) {
-	for _, mode := range []string{"saved", "display only", "save failure", "analysis failure", "empty", "bad glob", "viper key"} {
+	for _, mode := range []string{"saved", "display only", "save failure", "analysis failure", "empty", "bad glob", "viper key", "refined", "apply rejected"} {
 		t.Run(mode, func(t *testing.T) {
 			root := t.TempDir()
 			t.Chdir(root)
@@ -42,7 +43,7 @@ func TestRunSchemaSuggestWithRecordedCompletion(t *testing.T) {
 			oldInteractive, oldApply := interactive, apply
 			defer func() { interactive, apply = oldInteractive, oldApply }()
 			collectionName, requirements, maxSamples, vdbType, globPattern = "fixture-docs", "Preserve technical sections", 3, "weaviate", "*.md"
-			interactive, apply = true, true
+			interactive, apply = true, mode == "apply rejected"
 			samples := filepath.Join(root, "samples")
 			if err := os.Mkdir(samples, 0700); err != nil {
 				t.Fatal(err)
@@ -85,7 +86,14 @@ func TestRunSchemaSuggestWithRecordedCompletion(t *testing.T) {
 						t.Errorf("prompt missing %q", want)
 					}
 				}
+				if mode == "refined" && calls == 2 && !strings.Contains(string(prompt), "Add a title field") {
+					t.Error("refinement missing feedback")
+				}
 				content := `{"schema":{"collection_name":"fixture-docs","vector_dimensions":384,"similarity_metric":"cosine","fields":[{"name":"content","type":"text"}]},"confidence":0.91,"reasoning":"preserve content"}`
+				if mode == "refined" && calls == 2 {
+					content = strings.ReplaceAll(content, "384", "768")
+					content = strings.ReplaceAll(content, "fixture-docs", "model-selected-other-target")
+				}
 				if mode == "analysis failure" {
 					content = "invalid completion"
 				}
@@ -96,8 +104,13 @@ func TestRunSchemaSuggestWithRecordedCompletion(t *testing.T) {
 				return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": []string{"application/json"}}, Body: io.NopCloser(strings.NewReader(string(data))), Request: r}, nil
 			})
 			t.Cleanup(func() { http.DefaultTransport = previous })
-			err := runSchemaSuggest(nil, []string{samples})
-			wantErr := map[string]string{"empty": "no files found", "bad glob": "failed to scan files", "analysis failure": "analysis failed", "save failure": "failed to save"}[mode]
+			cmd := &cobra.Command{}
+			cmd.SetIn(strings.NewReader("\n"))
+			if mode == "refined" {
+				cmd.SetIn(strings.NewReader("Add a title field\n\n"))
+			}
+			err := runSchemaSuggest(cmd, []string{samples})
+			wantErr := map[string]string{"empty": "no files found", "bad glob": "failed to scan files", "analysis failure": "analysis failed", "save failure": "failed to save", "apply rejected": "--apply is unavailable"}[mode]
 			if wantErr != "" {
 				if err == nil || !strings.Contains(err.Error(), wantErr) {
 					t.Fatalf("error=%v want %q", err, wantErr)
@@ -106,7 +119,10 @@ func TestRunSchemaSuggestWithRecordedCompletion(t *testing.T) {
 				t.Fatal(err)
 			}
 			wantCalls := 1
-			if mode == "empty" || mode == "bad glob" {
+			if mode == "refined" {
+				wantCalls = 2
+			}
+			if mode == "empty" || mode == "bad glob" || mode == "apply rejected" {
 				wantCalls = 0
 			}
 			if calls != wantCalls {
@@ -123,7 +139,11 @@ func TestRunSchemaSuggestWithRecordedCompletion(t *testing.T) {
 			if err := yaml.Unmarshal(data, &saved); err != nil {
 				t.Fatal(err)
 			}
-			if saved.CollectionName != "fixture-docs" || saved.VectorDimensions != 384 || len(saved.Fields) != 1 || saved.Fields[0].Name != "content" {
+			wantDimensions := 384
+			if mode == "refined" {
+				wantDimensions = 768
+			}
+			if saved.CollectionName != "fixture-docs" || saved.VectorDimensions != wantDimensions || len(saved.Fields) != 1 || saved.Fields[0].Name != "content" {
 				t.Fatalf("saved schema=%+v", saved)
 			}
 		})

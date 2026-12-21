@@ -4,8 +4,11 @@
 package schema
 
 import (
+	"bufio"
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -66,13 +69,20 @@ func init() {
 	suggestCmd.Flags().IntVar(&maxSamples, "max-samples", 50, "Maximum number of files to analyze")
 	suggestCmd.Flags().StringVar(&vdbType, "vdb", "weaviate", "Target vector database type")
 	suggestCmd.Flags().BoolVar(&interactive, "interactive", false, "Interactive mode with refinement")
-	suggestCmd.Flags().BoolVar(&apply, "apply", false, "Apply schema to VDB immediately")
+	suggestCmd.Flags().BoolVar(&apply, "apply", false, "Reserved: automatic schema application is unavailable")
 	suggestCmd.Flags().StringVar(&globPattern, "glob", "", "Glob pattern for file filtering")
 }
 
 func runSchemaSuggest(cmd *cobra.Command, args []string) error {
+	if apply {
+		return fmt.Errorf("--apply is unavailable: automatic backend schema application is not supported; omit --apply to review and save a suggestion with --output")
+	}
 	source := args[0]
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	parent := context.Background()
+	if cmd != nil && cmd.Context() != nil {
+		parent = cmd.Context()
+	}
+	ctx, cancel := context.WithTimeout(parent, 5*time.Minute)
 	defer cancel()
 
 	// Validate source path
@@ -135,14 +145,55 @@ func runSchemaSuggest(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("invalid output from schema agent")
 	}
 
+	output.Schema.CollectionName = collectionName
 	// Display results
 	displaySchemaAnalysis(output)
 
-	// Interactive mode
+	// Interactive refinement keeps the explicit target and all accepted constraints.
 	if interactive {
-		fmt.Println("\n💬 Interactive mode enabled")
-		fmt.Println("   Would you like to refine the schema? (y/n)")
-		// TODO: Implement interactive refinement
+		var reader io.Reader = os.Stdin
+		var writer io.Writer = os.Stdout
+		if cmd != nil {
+			reader = cmd.InOrStdin()
+			writer = cmd.OutOrStdout()
+		}
+		scanner := bufio.NewScanner(reader)
+		scanner.Buffer(make([]byte, 4096), 64*1024)
+		for round := 0; round < 5; round++ {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			if _, err := fmt.Fprintln(writer, "Refinement requirements (blank to accept; up to 5 rounds):"); err != nil {
+				return err
+			}
+			if !scanner.Scan() {
+				if err := scanner.Err(); err != nil {
+					return fmt.Errorf("read refinement: %w", err)
+				}
+				break
+			}
+			feedback := strings.TrimSpace(scanner.Text())
+			if feedback == "" {
+				break
+			}
+			current, err := json.Marshal(output.Schema)
+			if err != nil {
+				return err
+			}
+			input.Requirements += "\nAdditional requirements: " + feedback
+			refinedInput := *input
+			refinedInput.Requirements += "\nRefine this current schema, retaining previous requirements: " + string(current)
+			refined, err := agent.Execute(ctx, &refinedInput)
+			if err != nil {
+				return fmt.Errorf("schema refinement failed: %w", err)
+			}
+			output, ok = refined.(*agents.SchemaAnalysisOutput)
+			if !ok || output == nil {
+				return fmt.Errorf("invalid refinement output")
+			}
+			output.Schema.CollectionName = collectionName
+			displaySchemaAnalysis(output)
+		}
 	}
 
 	// Save to file
@@ -151,13 +202,6 @@ func runSchemaSuggest(cmd *cobra.Command, args []string) error {
 			return fmt.Errorf("failed to save schema: %w", err)
 		}
 		fmt.Printf("\n✅ Schema saved to: %s\n", outputFile)
-	}
-
-	// Apply to VDB
-	if apply {
-		fmt.Printf("\n🚀 Applying schema to %s...\n", vdbType)
-		// TODO: Implement schema application
-		fmt.Println("⚠️  Schema application not yet implemented")
 	}
 
 	return nil
