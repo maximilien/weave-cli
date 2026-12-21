@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Interactive schema suggestions accept refinement requirements and save the
+  revised suggestion while preserving the requested collection name. Unsupported
+  `--apply` now fails before analysis instead of reporting a no-op success.
+
 - Benchmark JSON/YAML output now emits structured comparisons, with progress
   on stderr and matching saved reports. Output failures return command errors.
 
