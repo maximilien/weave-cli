@@ -103,7 +103,9 @@ func TestBenchmarkFormattingAndScoring(t *testing.T) {
 	if err := os.WriteFile(blocked, []byte("not a directory"), 0o600); err != nil {
 		t.Fatalf("write blocker: %v", err)
 	}
-	saveBenchmarkResults(comparison, filepath.Join(blocked, "benchmark.json"), "yaml")
+	if err := saveBenchmarkResults(comparison, filepath.Join(blocked, "benchmark.json"), "yaml"); err == nil {
+		t.Fatal("output failure ignored")
+	}
 }
 
 func TestLoadDatasetByPathAndName(t *testing.T) {

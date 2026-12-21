@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -16,6 +17,7 @@ import (
 	"github.com/maximilien/weave-cli/src/pkg/evaluation"
 	"github.com/maximilien/weave-cli/src/pkg/llm"
 	"github.com/spf13/cobra"
+	"gopkg.in/yaml.v3"
 )
 
 // NewBenchmarkCommand creates the benchmark command
@@ -53,8 +55,8 @@ Examples:
     --agents rag-agent,qa-agent \
     --dataset baseline \
     --output benchmark-results.json`,
-		Run: func(cmd *cobra.Command, args []string) {
-			runBenchmark(agentsStr, datasetPath, collection, outputFormat, outputFile, useOpik)
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return runBenchmarkWithWriters(cmd.Context(), cmd.OutOrStdout(), cmd.ErrOrStderr(), agentsStr, datasetPath, collection, outputFormat, outputFile, useOpik)
 		},
 	}
 
@@ -73,21 +75,30 @@ Examples:
 
 // BenchmarkResult stores results for one agent
 type BenchmarkResult struct {
-	AgentName string
-	RunID     string
-	Summary   evaluation.EvaluationSummary
-	Opik      *evaluation.OpikExperimentSummary `json:"opik,omitempty"`
+	AgentName string                            `json:"agent_name" yaml:"agent_name"`
+	RunID     string                            `json:"run_id" yaml:"run_id"`
+	Summary   evaluation.EvaluationSummary      `json:"summary" yaml:"summary"`
+	Opik      *evaluation.OpikExperimentSummary `json:"opik,omitempty" yaml:"opik,omitempty"`
 }
 
 // BenchmarkComparison stores comparison across multiple agents
 type BenchmarkComparison struct {
-	DatasetName string
-	Collection  string
-	Results     []BenchmarkResult
+	DatasetName string            `json:"dataset_name" yaml:"dataset_name"`
+	Collection  string            `json:"collection" yaml:"collection"`
+	Results     []BenchmarkResult `json:"results" yaml:"results"`
 }
 
-func runBenchmark(agentsStr, datasetPath, collection, outputFormat, outputFile string, useOpik bool) {
-	ctx := context.Background()
+func runBenchmark(agentsStr, datasetPath, collection, outputFormat, outputFile string, useOpik bool) error {
+	return runBenchmarkWithWriters(context.Background(), os.Stdout, os.Stderr, agentsStr, datasetPath, collection, outputFormat, outputFile, useOpik)
+}
+
+func runBenchmarkWithWriters(ctx context.Context, out, progress io.Writer, agentsStr, datasetPath, collection, outputFormat, outputFile string, useOpik bool) error {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if outputFormat != "table" && outputFormat != "json" && outputFormat != "yaml" && outputFormat != "csv" {
+		return fmt.Errorf("unsupported benchmark format %q", outputFormat)
+	}
 
 	// Parse agent names
 	agentNames := strings.Split(agentsStr, ",")
@@ -95,32 +106,35 @@ func runBenchmark(agentsStr, datasetPath, collection, outputFormat, outputFile s
 		agentNames[i] = strings.TrimSpace(agentNames[i])
 	}
 
-	if len(agentNames) == 0 {
-		color.Red("Error: No agents specified\n")
-		os.Exit(1)
+	if len(agentNames) == 0 || strings.TrimSpace(agentsStr) == "" {
+		fmt.Fprintf(progress, "Error: No agents specified\n")
+		return fmt.Errorf("benchmark setup failed")
 	}
 
-	color.Cyan("=== Agent Benchmark ===\n\n")
-	fmt.Printf("Dataset: %s\n", datasetPath)
-	fmt.Printf("Agents: %s\n", strings.Join(agentNames, ", "))
+	fmt.Fprintf(progress, "=== Agent Benchmark ===\n\n")
+	fmt.Fprintf(progress, "Dataset: %s\n", datasetPath)
+	fmt.Fprintf(progress, "Agents: %s\n", strings.Join(agentNames, ", "))
 	if collection != "" {
-		fmt.Printf("Collection: %s\n", collection)
+		fmt.Fprintf(progress, "Collection: %s\n", collection)
 	}
-	fmt.Println()
+	fmt.Fprintln(progress)
 
 	// Load dataset
-	dataset := loadDatasetForBenchmark(datasetPath)
+	dataset, loadErr := loadDataset(datasetPath)
+	if loadErr != nil {
+		return loadErr
+	}
 
 	apiKey := os.Getenv("OPENAI_API_KEY")
 	if apiKey == "" {
-		color.Red("Error: OPENAI_API_KEY environment variable is required\n")
-		os.Exit(1)
+		fmt.Fprintf(progress, "Error: OPENAI_API_KEY environment variable is required\n")
+		return fmt.Errorf("benchmark setup failed")
 	}
 
 	llmClient, err := llm.NewOpenAIClient(apiKey)
 	if err != nil {
-		color.Red("Error creating LLM client: %v\n", err)
-		os.Exit(1)
+		fmt.Fprintf(progress, "Error creating LLM client: %v\n", err)
+		return fmt.Errorf("benchmark setup failed")
 	}
 
 	// Run evaluation for each agent
@@ -131,14 +145,14 @@ func runBenchmark(agentsStr, datasetPath, collection, outputFormat, outputFile s
 	}
 
 	for _, agentName := range agentNames {
-		color.Yellow("Evaluating agent: %s\n", agentName)
+		fmt.Fprintf(progress, "Evaluating agent: %s\n", agentName)
 
 		var provider evaluation.EvaluatorProvider
 		if useOpik {
 			provider, err = evaluation.CreateProvider(ctx, evaluation.ProviderTypeOpik, llmClient)
 			if err != nil {
-				color.Yellow("  Warning: failed to create Opik provider: %v\n", err)
-				color.Yellow("  Falling back to local evaluators\n")
+				fmt.Fprintf(progress, "  Warning: failed to create Opik provider: %v\n", err)
+				fmt.Fprintf(progress, "  Falling back to local evaluators\n")
 				provider = evaluation.NewLocalProvider(llmClient)
 			}
 		} else {
@@ -146,17 +160,18 @@ func runBenchmark(agentsStr, datasetPath, collection, outputFormat, outputFile s
 		}
 
 		runner := evaluation.NewRunner(llmClient)
+		runner.ProgressWriter = progress
 		run, runErr := runner.RunEvaluationWithProvider(ctx, dataset, agentName, collection, provider)
 		if opikProvider, ok := provider.(*evaluation.OpikProvider); ok {
 			defer opikProvider.Shutdown(ctx)
 		}
 		if runErr != nil {
-			color.Red("  Error: %v\n", runErr)
+			fmt.Fprintf(progress, "  Error: %v\n", runErr)
 			continue
 		}
 
 		if _, err := evaluation.SaveResults(run, "json"); err != nil {
-			color.Yellow("  Warning: failed to save results: %v\n", err)
+			fmt.Fprintf(progress, "  Warning: failed to save results: %v\n", err)
 		}
 
 		result := BenchmarkResult{
@@ -167,23 +182,37 @@ func runBenchmark(agentsStr, datasetPath, collection, outputFormat, outputFile s
 		if useOpik && provider.Name() == "opik" {
 			sync, syncErr := evaluation.SyncEvaluationRunToOpik(ctx, dataset, run)
 			if syncErr != nil {
-				color.Yellow("  Warning: failed to sync benchmark run to Opik: %v\n", syncErr)
+				fmt.Fprintf(progress, "  Warning: failed to sync benchmark run to Opik: %v\n", syncErr)
 			} else {
 				result.Opik = &sync.Experiment
 			}
 		}
 
 		comparison.Results = append(comparison.Results, result)
-		fmt.Println()
+		fmt.Fprintln(progress)
 	}
 
 	// Display comparison
-	displayBenchmarkResults(comparison, outputFormat)
+	if outputFormat == "json" || outputFormat == "yaml" {
+		data, err := encodeBenchmark(comparison, outputFormat)
+		if err != nil {
+			return err
+		}
+		if _, err = out.Write(data); err != nil {
+			return err
+		}
+	} else {
+		displayBenchmarkResults(comparison, outputFormat)
+	}
 
 	// Save to file if requested
 	if outputFile != "" {
-		saveBenchmarkResults(comparison, outputFile, outputFormat)
+		if err := saveBenchmarkResults(comparison, outputFile, outputFormat); err != nil {
+			return err
+		}
+		fmt.Fprintf(progress, "Results saved to %s\n", outputFile)
 	}
+	return nil
 }
 
 func loadDatasetForBenchmark(datasetPath string) *evaluation.Dataset {
@@ -243,13 +272,21 @@ func displayBenchmarkTable(comparison *BenchmarkComparison) {
 }
 
 func displayBenchmarkJSON(comparison *BenchmarkComparison) {
-	// TODO: Implement JSON output
-	fmt.Println("JSON output not yet implemented")
+	data, err := encodeBenchmark(comparison, "json")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return
+	}
+	_, _ = os.Stdout.Write(data)
 }
 
 func displayBenchmarkYAML(comparison *BenchmarkComparison) {
-	// TODO: Implement YAML output
-	fmt.Println("YAML output not yet implemented")
+	data, err := encodeBenchmark(comparison, "yaml")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return
+	}
+	_, _ = os.Stdout.Write(data)
 }
 
 func displayBenchmarkCSV(comparison *BenchmarkComparison) {
@@ -271,34 +308,33 @@ func displayBenchmarkCSV(comparison *BenchmarkComparison) {
 	}
 }
 
-func saveBenchmarkResults(comparison *BenchmarkComparison, filepath, format string) {
-	var (
-		data []byte
-		err  error
-	)
-
-	switch format {
-	case "json":
-		data, err = json.MarshalIndent(comparison, "", "  ")
-	default:
-		data, err = json.MarshalIndent(comparison, "", "  ")
-	}
-
+func encodeBenchmark(comparison *BenchmarkComparison, format string) ([]byte, error) {
+	data, err := json.MarshalIndent(comparison, "", "  ")
 	if err != nil {
-		color.Red("Failed to encode benchmark results: %v\n", err)
-		return
+		return nil, err
 	}
+	if format == "yaml" {
+		var value interface{}
+		if err := json.Unmarshal(data, &value); err != nil {
+			return nil, err
+		}
+		return yaml.Marshal(value)
+	}
+	return append(data, '\n'), nil
+}
 
-	if err := os.MkdirAll(filepathDir(filepath), 0755); err != nil {
-		color.Red("Failed to create output directory: %v\n", err)
-		return
+func saveBenchmarkResults(comparison *BenchmarkComparison, path, format string) error {
+	data, err := encodeBenchmark(comparison, format)
+	if err != nil {
+		return fmt.Errorf("encode benchmark: %w", err)
 	}
-	if err := os.WriteFile(filepath, data, 0644); err != nil {
-		color.Red("Failed to save benchmark results: %v\n", err)
-		return
+	if err := os.MkdirAll(filepathDir(path), 0755); err != nil {
+		return fmt.Errorf("create output directory: %w", err)
 	}
-
-	color.Green("Results saved to %s\n", filepath)
+	if err := os.WriteFile(path, data, 0644); err != nil {
+		return fmt.Errorf("save benchmark: %w", err)
+	}
+	return nil
 }
 
 func findBestAgent(results []BenchmarkResult) string {

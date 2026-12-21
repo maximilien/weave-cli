@@ -4,12 +4,16 @@
 package eval
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"gopkg.in/yaml.v3"
 
 	"github.com/maximilien/weave-cli/src/pkg/evaluation"
 )
@@ -47,11 +51,44 @@ func TestBenchmarkPersistsRunsAndSkipsMissingAgents(t *testing.T) {
 			}))
 			t.Cleanup(server.Close)
 			t.Setenv("OPENAI_BASE_URL", server.URL+"/v1/")
-			output := filepath.Join(root, "comparison.json")
-			runBenchmark(" absent-fixture , benchmark-fixture ", path, "Target", "json", output, fallback)
+			format := "json"
+			if fallback {
+				format = "yaml"
+			}
+			output := filepath.Join(root, "comparison."+format)
+			var stdout, stderr bytes.Buffer
+			if err := runBenchmarkWithWriters(context.Background(), &stdout, &stderr, " absent-fixture , benchmark-fixture ", path, "Target", format, output, fallback); err != nil {
+				t.Fatal(err)
+			}
+			var structured map[string]interface{}
+			if format == "json" {
+				if err := json.Unmarshal(stdout.Bytes(), &structured); err != nil {
+					t.Fatalf("invalid stdout: %v: %s", err, stdout.String())
+				}
+			} else {
+				if err := yaml.Unmarshal(stdout.Bytes(), &structured); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if structured["dataset_name"] != dataset.Name || structured["collection"] != "Target" {
+				t.Fatalf("structured output=%v", structured)
+			}
+			if !bytes.Contains(stderr.Bytes(), []byte("Running test case")) {
+				t.Fatal("missing progress on stderr")
+			}
+
 			data, err := os.ReadFile(output)
 			if err != nil {
 				t.Fatal(err)
+			}
+			if !bytes.Equal(data, stdout.Bytes()) {
+				t.Fatal("saved report differs from stdout")
+			}
+			if format == "yaml" {
+				data, err = json.Marshal(structured)
+				if err != nil {
+					t.Fatal(err)
+				}
 			}
 			var comparison BenchmarkComparison
 			if err := json.Unmarshal(data, &comparison); err != nil {

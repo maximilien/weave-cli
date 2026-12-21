@@ -6,6 +6,8 @@ package evaluation
 import (
 	"context"
 	"fmt"
+	"io"
+	"os"
 	"regexp"
 	"time"
 
@@ -15,7 +17,8 @@ import (
 
 // Runner executes evaluation runs
 type Runner struct {
-	llmClient llm.Client
+	llmClient      llm.Client
+	ProgressWriter io.Writer
 }
 
 // NewRunner creates a new evaluation runner
@@ -61,7 +64,11 @@ func (r *Runner) RunEvaluationWithProvider(ctx context.Context, dataset *Dataset
 
 	// Run each test case
 	for i, testCase := range dataset.TestCases {
-		fmt.Printf("Running test case %d/%d: %s\n", i+1, len(dataset.TestCases), testCase.ID)
+		writer := r.ProgressWriter
+		if writer == nil {
+			writer = os.Stdout
+		}
+		fmt.Fprintf(writer, "Running test case %d/%d: %s\n", i+1, len(dataset.TestCases), testCase.ID)
 
 		testStart := time.Now()
 
