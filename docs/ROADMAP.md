@@ -33,7 +33,8 @@ These priorities are sequenced in the delivery plan; dates remain targets.
    detection and broader dashboard acceptance remain in
    [#39](https://github.com/maximilien/weave-cli/issues/39).
 3. **Finish advertised output and schema workflows.** Benchmark JSON/YAML
-   functions currently print “not yet implemented”; schema suggestion has
+   stdout and file output are implemented; see the
+   [output guide](guides/BENCHMARK_OUTPUT.md). Schema suggestion has
    unfinished interactive refinement/application paths. These are concrete
    implementation gaps, not coverage targets.
 4. **Validate product-level completeness before v1.0.** Reconcile the remaining

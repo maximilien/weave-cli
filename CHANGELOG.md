@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Benchmark JSON/YAML output now emits structured comparisons, with progress
+  on stderr and matching saved reports. Output failures return command errors.
+
 - Batch and stack ingestion honor command cancellation and Ctrl-C. Retry,
   restart, port-forward readiness, and persistence polling waits are interruptible;
   canceled batch runs stop starting queued files and return nonzero status.
