@@ -35,7 +35,8 @@ These priorities are sequenced in the delivery plan; dates remain targets.
 3. **Finish advertised output and schema workflows.** Benchmark JSON/YAML
    stdout and file output are implemented; see the
    [output guide](guides/BENCHMARK_OUTPUT.md). Schema refinement now accepts feedback and saves revised suggestions;
-   automatic application remains unavailable and `--apply` fails explicitly.
+   create-only Weaviate application now requires an explicit target and typed
+   confirmation. Other backends and collection updates remain unsupported.
    See [schema suggestion guidance](guides/SCHEMA_SUGGESTIONS.md). These are concrete
    implementation gaps, not coverage targets.
 4. **Validate product-level completeness before v1.0.** Reconcile the remaining

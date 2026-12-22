@@ -9,14 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Create-only Weaviate schema application with explicit config/database
+  selection, supported-field validation, preview, and typed confirmation.
+
 - `weave docs status` inspects saved stack checkpoints or batch sidecars,
   with summary JSON and cancelable watch mode. Process liveness stays unknown.
 
 ### Fixed
 
 - Interactive schema suggestions accept refinement requirements and save the
-  revised suggestion while preserving the requested collection name. Unsupported
-  `--apply` now fails before analysis instead of reporting a no-op success.
+  revised suggestion while preserving the requested collection name. `--apply`
+  without explicit targeting fails instead of reporting a no-op success.
 
 - Benchmark JSON/YAML output now emits structured comparisons, with progress
   on stderr and matching saved reports. Output failures return command errors.
