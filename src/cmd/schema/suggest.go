@@ -16,6 +16,7 @@ import (
 
 	"github.com/joho/godotenv"
 	"github.com/maximilien/weave-cli/src/pkg/agents"
+	"github.com/maximilien/weave-cli/src/pkg/config"
 	"github.com/maximilien/weave-cli/src/pkg/llm"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
@@ -69,14 +70,28 @@ func init() {
 	suggestCmd.Flags().IntVar(&maxSamples, "max-samples", 50, "Maximum number of files to analyze")
 	suggestCmd.Flags().StringVar(&vdbType, "vdb", "weaviate", "Target vector database type")
 	suggestCmd.Flags().BoolVar(&interactive, "interactive", false, "Interactive mode with refinement")
-	suggestCmd.Flags().BoolVar(&apply, "apply", false, "Reserved: automatic schema application is unavailable")
+	suggestCmd.Flags().BoolVar(&apply, "apply", false, "Create a new Weaviate collection after preview and confirmation")
+	suggestCmd.Flags().StringVar(&applyDatabase, "apply-database", "", "Exact configured Weaviate database name for --apply")
+	suggestCmd.Flags().StringVar(&applyConfig, "apply-config", "", "Explicit database configuration YAML for --apply")
 	suggestCmd.Flags().StringVar(&globPattern, "glob", "", "Glob pattern for file filtering")
 }
 
 func runSchemaSuggest(cmd *cobra.Command, args []string) error {
+	var target *config.VectorDBConfig
 	if apply {
-		return fmt.Errorf("--apply is unavailable: automatic backend schema application is not supported; omit --apply to review and save a suggestion with --output")
+		if applyDatabase == "" || applyConfig == "" {
+			return fmt.Errorf("--apply is unavailable without explicit targeting: provide --apply-database and --apply-config")
+		}
+		var err error
+		target, err = loadApplyDatabase()
+		if err != nil {
+			return err
+		}
+		if vdbType != "weaviate" && vdbType != string(target.Type) {
+			return fmt.Errorf("--vdb does not match selected application backend")
+		}
 	}
+
 	source := args[0]
 	parent := context.Background()
 	if cmd != nil && cmd.Context() != nil {
@@ -149,16 +164,18 @@ func runSchemaSuggest(cmd *cobra.Command, args []string) error {
 	// Display results
 	displaySchemaAnalysis(output)
 
+	var workflowInput io.Reader = os.Stdin
+	if cmd != nil {
+		workflowInput = cmd.InOrStdin()
+	}
+	workflowReader := bufio.NewReader(workflowInput)
 	// Interactive refinement keeps the explicit target and all accepted constraints.
 	if interactive {
-		var reader io.Reader = os.Stdin
 		var writer io.Writer = os.Stdout
 		if cmd != nil {
-			reader = cmd.InOrStdin()
 			writer = cmd.OutOrStdout()
 		}
-		scanner := bufio.NewScanner(reader)
-		scanner.Buffer(make([]byte, 4096), 64*1024)
+
 		for round := 0; round < 5; round++ {
 			if err := ctx.Err(); err != nil {
 				return err
@@ -166,13 +183,14 @@ func runSchemaSuggest(cmd *cobra.Command, args []string) error {
 			if _, err := fmt.Fprintln(writer, "Refinement requirements (blank to accept; up to 5 rounds):"); err != nil {
 				return err
 			}
-			if !scanner.Scan() {
-				if err := scanner.Err(); err != nil {
-					return fmt.Errorf("read refinement: %w", err)
-				}
-				break
+			line, readErr := workflowReader.ReadString('\n')
+			if readErr != nil && readErr != io.EOF {
+				return fmt.Errorf("read refinement: %w", readErr)
 			}
-			feedback := strings.TrimSpace(scanner.Text())
+			if len(line) > 64*1024 {
+				return fmt.Errorf("refinement input exceeds 64 KiB")
+			}
+			feedback := strings.TrimSpace(line)
 			if feedback == "" {
 				break
 			}
@@ -202,6 +220,14 @@ func runSchemaSuggest(cmd *cobra.Command, args []string) error {
 			return fmt.Errorf("failed to save schema: %w", err)
 		}
 		fmt.Printf("\n✅ Schema saved to: %s\n", outputFile)
+	}
+
+	if apply {
+		var writer io.Writer = os.Stdout
+		if cmd != nil {
+			writer = cmd.OutOrStdout()
+		}
+		return applyWeaviateSuggestion(ctx, target, output.Schema, workflowReader, writer)
 	}
 
 	return nil
