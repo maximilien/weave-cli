@@ -19,7 +19,7 @@ func TestRootDocumentStatusReadsSavedState(t *testing.T) {
 		var output bytes.Buffer
 		command.SetOut(&output)
 		command.SetContext(context.Background())
-		t.Cleanup(func() { command.SetOut(nil); command.SetContext(nil) })
+		t.Cleanup(func() { command.SetOut(nil); command.SetContext(context.Background()) })
 		for name, value := range map[string]string{"directory": t.TempDir(), "json": "true"} {
 			flag := command.Flags().Lookup(name)
 			previous, changed := flag.Value.String(), flag.Changed
