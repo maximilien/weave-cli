@@ -29,3 +29,6 @@ watch with an error. The minimum interval is 100ms. Each state file is limited t
 8 MiB, directory scans to 10,000 immediate entries, and output to summary counts.
 Reading sidecars is not a transaction across files; watch can observe updates
 made at different moments. No state files or database documents are modified.
+
+For an end-to-end local database check, see the
+[Weaviate workflow smoke test](../tests/WEAVIATE_LIVE_SMOKE.md).

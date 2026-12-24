@@ -131,3 +131,16 @@ scope includes broader dashboard acceptance (#39), explicit
 validation/dry-run/report interfaces, stable backend identity, and demonstrated
 partial-write recovery. Completed writes still require reconciliation after
 interruption; cancellation does not promise exactly-once semantics.
+
+## December 24 live Weaviate validation
+
+The [repeatable local workflow smoke](tests/WEAVIATE_LIVE_SMOKE.md) passes against
+Weaviate 1.41.3: schema application, text/PDF ingestion, saved status/watch,
+interruption with explicit partial-file reconciliation and resume, and plain/gzip
+backup validation and restore. All 87 document IDs, complete native properties,
+and vectors match; corrupt overwrite restore leaves the target intact.
+
+Live testing fixed root CLI status registration and preservation of additional
+native object properties during restore. Standalone generic batch images remain
+unsupported; cloud incident #59, stack checkpoint demonstration, embedding
+quality, and cross-backend native-property mapping remain open scope.
