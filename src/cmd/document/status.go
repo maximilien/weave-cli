@@ -28,7 +28,8 @@ type ingestionSnapshot struct {
 	Liveness   string    `json:"liveness"`
 }
 
-func newStatusCommand() *cobra.Command {
+// NewStatusCommand creates a saved-ingestion status command for a CLI tree.
+func NewStatusCommand() *cobra.Command {
 	var checkpoint, directory string
 	var watch, jsonOutput bool
 	var interval time.Duration
@@ -167,4 +168,4 @@ func readIngestionSnapshot(ctx context.Context, checkpoint, directory string) (i
 	return result, nil
 }
 
-func init() { DocumentCmd.AddCommand(newStatusCommand()) }
+func init() { DocumentCmd.AddCommand(NewStatusCommand()) }

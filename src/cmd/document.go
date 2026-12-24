@@ -33,4 +33,5 @@ func init() {
 	documentCmd.AddCommand(document.BatchCmd)
 	documentCmd.AddCommand(document.InspectCmd)
 	documentCmd.AddCommand(document.PdfConvertCmd)
+	documentCmd.AddCommand(document.NewStatusCommand())
 }

@@ -24,7 +24,7 @@ func TestStatusReadsSavedProgressAndWatchRefreshes(t *testing.T) {
 	if err := stack.SaveCheckpoint(checkpoint, path); err != nil {
 		t.Fatal(err)
 	}
-	cmd := newStatusCommand()
+	cmd := NewStatusCommand()
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	cmd.SetContext(ctx)
@@ -65,7 +65,7 @@ func TestStatusBatchCountsAndInvalidState(t *testing.T) {
 	if err != nil || snapshot.Completed != 1 || snapshot.Failed != 1 || snapshot.Pending != nil {
 		t.Fatalf("snapshot=%+v error=%v", snapshot, err)
 	}
-	cmd := newStatusCommand()
+	cmd := NewStatusCommand()
 	var output bytes.Buffer
 	cmd.SetOut(&output)
 	cmd.SetArgs([]string{"--directory", dir})
@@ -82,7 +82,7 @@ func TestStatusBatchCountsAndInvalidState(t *testing.T) {
 		t.Fatal("corrupt state accepted")
 	}
 	for _, args := range [][]string{{}, {"--directory", dir, "--checkpoint-file", "file"}, {"--directory", dir, "--interval", "0s"}, {"--checkpoint-file", filepath.Join(dir, "missing")}} {
-		cmd := newStatusCommand()
+		cmd := NewStatusCommand()
 		cmd.SetOut(&bytes.Buffer{})
 		cmd.SetErr(&bytes.Buffer{})
 		cmd.SetArgs(args)

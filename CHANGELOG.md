@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Register saved ingestion status in the root CLI so `weave docs status`
+  and its aliases are available in built binaries.
+
 - Interactive schema suggestions accept refinement requirements and save the
   revised suggestion while preserving the requested collection name. `--apply`
   without explicit targeting fails instead of reporting a no-op success.
