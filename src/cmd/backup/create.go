@@ -268,6 +268,8 @@ func runBackupCreate(cmd *cobra.Command, args []string) error {
 				return fmt.Errorf("document %s embedding dimension mismatch (expected %d, got %d)", doc.ID, vectorDims, len(doc.Embedding))
 			}
 			backupDoc := backuppkg.BackupDocument{
+				WeaviateProperties: doc.WeaviateProperties,
+
 				ID:             doc.ID,
 				Content:        doc.Content,
 				Text:           doc.Text,

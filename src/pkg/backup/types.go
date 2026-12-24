@@ -42,6 +42,9 @@ type SchemaField struct {
 
 // BackupDocument represents a single document in the backup
 type BackupDocument struct {
+	// WeaviateProperties preserves the complete native object in same-backend backups.
+	WeaviateProperties map[string]interface{} `json:"weaviate_properties,omitempty"`
+
 	ID        string                 `json:"id"`
 	Content   string                 `json:"content,omitempty"`
 	Text      string                 `json:"text,omitempty"`

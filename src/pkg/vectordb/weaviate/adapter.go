@@ -68,6 +68,8 @@ func (a *Adapter) convertDocument(doc *vectordb.Document) *Document {
 		return nil
 	}
 	return &Document{
+		WeaviateProperties: doc.WeaviateProperties,
+
 		ID:        doc.ID,
 		Text:      doc.Text,
 		Content:   doc.Content,
@@ -85,6 +87,8 @@ func (a *Adapter) convertDocumentFromWeaviate(doc *Document) *vectordb.Document 
 		return nil
 	}
 	return &vectordb.Document{
+		WeaviateProperties: doc.WeaviateProperties,
+
 		ID:        doc.ID,
 		Text:      doc.Text,
 		Content:   doc.Content,

@@ -169,6 +169,14 @@ func runBackupRestore(cmd *cobra.Command, args []string) error {
 	}
 	vdbConfig := &selection.Configs[0]
 
+	if vdbConfig.Type != "weaviate-local" && vdbConfig.Type != "weaviate-cloud" {
+		for _, document := range backup.Documents {
+			if document.WeaviateProperties != nil {
+				return fmt.Errorf("backup contains native Weaviate properties; restore to Weaviate to avoid data loss")
+			}
+		}
+	}
+
 	vdbClient, err := utils.CreateVectorDBClient(vdbConfig)
 	if err != nil {
 		return fmt.Errorf("failed to create VDB client: %w", err)
@@ -270,6 +278,8 @@ func runBackupRestore(cmd *cobra.Command, args []string) error {
 		batch := make([]*vectordb.Document, 0, end-i)
 		for _, backupDoc := range backup.Documents[i:end] {
 			doc := &vectordb.Document{
+				WeaviateProperties: backupDoc.WeaviateProperties,
+
 				ID:             backupDoc.ID,
 				Content:        backupDoc.Content,
 				Text:           backupDoc.Text,

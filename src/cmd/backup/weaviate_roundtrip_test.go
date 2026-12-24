@@ -50,7 +50,7 @@ func TestWeaviateBackupCreateValidateRestorePreservesData(t *testing.T) {
 					if r.URL.Query().Get("include") == "vector" && mode != "missing vector" {
 						vector = []float64{.1, .2, .3}
 					}
-					json.NewEncoder(w).Encode(map[string]interface{}{"id": id, "class": "OpikDemo", "vector": vector, "properties": map[string]interface{}{"text": "original text", "content": expectedContent, "image_data": "aW1hZ2U=", "metadata": `{"source":"fixture"}`}})
+					json.NewEncoder(w).Encode(map[string]interface{}{"id": id, "class": "OpikDemo", "vector": vector, "properties": map[string]interface{}{"text": "original text", "content": expectedContent, "image_data": "aW1hZ2U=", "metadata": `{"source":"fixture"}`, "filename": "sample.pdf", "chunk_sizes": []int{3, 5}, "custom": map[string]interface{}{"enabled": true, "labels": []string{"a", "b"}}}})
 				case r.Method == http.MethodPost && r.URL.Path == "/v1/schema":
 					w.WriteHeader(http.StatusOK)
 					fmt.Fprint(w, `{"class":"RestoredDocs"}`)
@@ -94,6 +94,7 @@ func TestWeaviateBackupCreateValidateRestorePreservesData(t *testing.T) {
 			require.Equal(t, "aW1hZ2U=", data.Documents[0].ImageData)
 			require.Equal(t, []float64{.1, .2, .3}, data.Documents[0].Embedding)
 			require.Equal(t, 3, data.Metadata.VectorDimensions)
+			require.Equal(t, "sample.pdf", data.Documents[0].WeaviateProperties["filename"])
 			restoreOpts.Collection = "RestoredDocs"
 			restoreOpts.Quiet = true
 			_, err = captureBackupStdout(t, func() error { return runBackupRestore(RestoreCmd, []string{createOpts.OutputFile}) })
@@ -106,6 +107,7 @@ func TestWeaviateBackupCreateValidateRestorePreservesData(t *testing.T) {
 			require.Equal(t, "original text", properties["text"])
 			require.Equal(t, expectedContent, properties["content"])
 			require.Equal(t, "aW1hZ2U=", properties["image_data"])
+			require.Equal(t, data.Documents[0].WeaviateProperties, properties)
 			var metadata map[string]interface{}
 			require.NoError(t, json.Unmarshal([]byte(properties["metadata"].(string)), &metadata))
 			require.Equal(t, "fixture", metadata["source"])
@@ -151,4 +153,15 @@ func TestBackupCompressionFlagSemantics(t *testing.T) {
 			require.Equal(t, tc.compressed, len(data) > 1 && data[0] == 0x1f && data[1] == 0x8b)
 		})
 	}
+}
+
+func TestRestoreRejectsNativePropertiesForOtherBackends(t *testing.T) {
+	root := setupMockBackupConfig(t)
+	path := filepath.Join(root, "native.weavebak")
+	data := backuppkg.NewBackupFormat("Existing", "weaviate-local", "none", 3)
+	data.Documents = []backuppkg.BackupDocument{{ID: "doc-1", Content: "body", Embedding: []float64{1, 2, 3}, WeaviateProperties: map[string]interface{}{"custom": true}}}
+	require.NoError(t, backuppkg.WriteBackup(data, path, false))
+	restoreOpts.Overwrite = true
+	_, err := captureBackupStdout(t, func() error { return runBackupRestore(RestoreCmd, []string{path}) })
+	require.ErrorContains(t, err, "native Weaviate properties")
 }

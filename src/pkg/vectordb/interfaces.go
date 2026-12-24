@@ -9,6 +9,9 @@ import (
 
 // Document represents a document in the vector database
 type Document struct {
+	// WeaviateProperties preserves the complete native object in same-backend backups.
+	WeaviateProperties map[string]interface{} `json:"weaviate_properties,omitempty"`
+
 	ID        string                 `json:"id"`
 	Text      string                 `json:"text"`
 	Content   string                 `json:"content"`

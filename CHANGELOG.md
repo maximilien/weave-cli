@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Preserve complete native Weaviate object properties through backup and
+  restore, including top-level PDF fields and custom properties. Backups with
+  native properties require a Weaviate target to prevent cross-backend loss.
+
 - Register saved ingestion status in the root CLI so `weave docs status`
   and its aliases are available in built binaries.
 

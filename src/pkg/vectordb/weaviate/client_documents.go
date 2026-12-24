@@ -15,6 +15,9 @@ import (
 
 // Document represents a document in Weaviate
 type Document struct {
+	// WeaviateProperties preserves the complete native object in same-backend backups.
+	WeaviateProperties map[string]interface{} `json:"weaviate_properties,omitempty"`
+
 	ID        string                 `json:"id"`
 	Text      string                 `json:"text"`
 	Content   string                 `json:"content"`
@@ -690,6 +693,10 @@ func (c *Client) getDocument(ctx context.Context, collectionName, documentID str
 		ID:        result.ID,
 		Embedding: result.Vector,
 		Metadata:  make(map[string]interface{}),
+	}
+
+	if !displayFallback {
+		doc.WeaviateProperties = result.Properties
 	}
 
 	// Extract properties

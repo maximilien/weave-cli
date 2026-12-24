@@ -719,6 +719,10 @@ func (wc *WeaveClient) CreateDocument(ctx context.Context, collectionName string
 		},
 	}
 
+	if document.WeaviateProperties != nil {
+		payload["properties"] = document.WeaviateProperties
+	}
+
 	if len(document.Embedding) > 0 {
 		payload["vector"] = document.Embedding
 	}
