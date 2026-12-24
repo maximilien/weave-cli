@@ -59,7 +59,9 @@ Passed against local Weaviate **1.41.3**, image digest
 `sha256:e300d41faf1cff599b567b3120c658a5bb7edc7eef8334951316cafb2ae814c2`,
 using the source CLI on macOS arm64 with native PDF/OCR dependencies available.
 The run found and verified fixes for missing root CLI status registration and
-loss of additional top-level PDF properties during restore.
+loss of additional top-level PDF properties during restore. The complete local
+gate (`./lint.sh`, `./build.sh`, `./test.sh --coverage`) passed. Statement
+coverage was **85.23%** (24,744 / 29,031), versus the preceding 85.24% baseline.
 
 New backups retain a `weaviate_properties` object alongside portable
 document fields. Current Weaviate restore uses that complete snapshot. Older
